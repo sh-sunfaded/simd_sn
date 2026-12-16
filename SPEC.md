@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: 4a86ffdcb136b8287119879abc0f8d8ad2b72c8f)successfully downloaded text file (SHA: 0e0f2c30b6d4c0b318a04c04bfa24ff0dea192e0)# simd_sn 設計書 v0.1
+successfully downloaded text file (SHA: aa2fa35858711497bbcd65588dc5b11fa89581fb)successfully downloaded text file (SHA: 4a86ffdcb136b8287119879abc0f8d8ad2b72c8f)successfully downloaded text file (SHA: 0e0f2c30b6d4c0b318a04c04bfa24ff0dea192e0)# simd_sn 設計書 v0.1
 
 Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブラリ。
 ユーザーが書くコードは純粋な Scala に見えることを理想とする。
@@ -84,3 +84,7 @@ C/C++ ラッパーを `@extern` で呼ぶか、LLVM の自動ベクトル化に�
 - (ループ2追加) Rompf & Odersky. "Lightweight modular staging: a pragmatic approach to runtime code generation and compiled DSLs." Communications of the ACM 55(6), 2012. https://dl.acm.org/doi/10.1145/2184319.2184345 — Scalaのstaging/DSLの理論的基盤
 - (ループ2追加) Pietrzyk, Krause, Habich, Lehner. "Designing and Implementing a Generator Framework for a SIMD Abstraction Library" (TSLGen). arXiv:2407.18728, 2024. https://arxiv.org/abs/2407.18728 — SIMD抽象化ライブラリをジェネレータで丸ごと生成する end-to-end フレームワーク。2aの構成の直接参考
 - (ループ2追加) Cai et al. "Fortifying the Seams Between C/C++ and Rust: Characterizing Bugs in Interop Tools." ACM TOSEM, 2026. https://dl.acm.org/doi/10.1145/3795532 — bindgen等の相互運用ツール320件のバグ分析。生成コードの正しさが主課題 (sn-bindgen採用時の検査設計の根拠)
+- (ループ3追加) Stucki, Biboudis, Doeraene, Odersky. "A Practical Unification of Multi-stage Programming and Macros." GPCE 2018. http://biboudis.github.io/papers/pcp-gpce18.pdf — Scala 3のquotes/splices (DSLのコンパイル時展開) の理論的基盤
+- (ループ3追加) Shabalin. "Just-in-time performance without warm-up" (博士論文, EPFL 2020). https://infoscience.epfl.ch/record/275338?ln=en — Scala NativeのNIR設計。HotSpotを上回るベンチ多数。2b (NIR拡張) の実現可能性の根拠
+- (ループ3追加) Wang, Wu, Tanase, Serrano, Moreira. "Simple, portable and fast SIMD intrinsic programming: generic simd library." WPMVP 2014. https://dl.acm.org/doi/10.1145/2568058.2568059 — ポータブルなSIMD抽象化ライブラリの古典的実例
+- (ループ3追加) Martínez-Davies et al. "Code Rejuvenation: From Vector Compiler Intrinsics to Portable Standardized SIMD." Int. J. Parallel Programming, 2025 — intrinsicsから標準化SIMDへの移植手法。ポータビリティ設計の参考
