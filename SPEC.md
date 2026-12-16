@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: aa2fa35858711497bbcd65588dc5b11fa89581fb)successfully downloaded text file (SHA: 4a86ffdcb136b8287119879abc0f8d8ad2b72c8f)successfully downloaded text file (SHA: 0e0f2c30b6d4c0b318a04c04bfa24ff0dea192e0)# simd_sn 設計書 v0.1
+successfully downloaded text file (SHA: e1e6740297b41268c35367e5dfa9bff8af213a06)successfully downloaded text file (SHA: aa2fa35858711497bbcd65588dc5b11fa89581fb)successfully downloaded text file (SHA: 4a86ffdcb136b8287119879abc0f8d8ad2b72c8f)successfully downloaded text file (SHA: 0e0f2c30b6d4c0b318a04c04bfa24ff0dea192e0)# simd_sn 設計書 v0.1
 
 Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブラリ。
 ユーザーが書くコードは純粋な Scala に見えることを理想とする。
@@ -88,3 +88,7 @@ C/C++ ラッパーを `@extern` で呼ぶか、LLVM の自動ベクトル化に�
 - (ループ3追加) Shabalin. "Just-in-time performance without warm-up" (博士論文, EPFL 2020). https://infoscience.epfl.ch/record/275338?ln=en — Scala NativeのNIR設計。HotSpotを上回るベンチ多数。2b (NIR拡張) の実現可能性の根拠
 - (ループ3追加) Wang, Wu, Tanase, Serrano, Moreira. "Simple, portable and fast SIMD intrinsic programming: generic simd library." WPMVP 2014. https://dl.acm.org/doi/10.1145/2568058.2568059 — ポータブルなSIMD抽象化ライブラリの古典的実例
 - (ループ3追加) Martínez-Davies et al. "Code Rejuvenation: From Vector Compiler Intrinsics to Portable Standardized SIMD." Int. J. Parallel Programming, 2025 — intrinsicsから標準化SIMDへの移植手法。ポータビリティ設計の参考
+- (ループ4追加) Lemire et al. "Technical Report: Mechanism to Mitigate AVX-Induced Frequency Reduction." arXiv:1901.04982, 2019. https://ar5iv.labs.arxiv.org/html/1901.04982 — AVX-512の重い命令で周波数が落ちる問題と緩和策。AVX2優先・AVX-512はオプトインにする設計根拠
+- (ループ4追加) Scala Native 公式ドキュメント "Building projects with sbt" (nativeConfig / Cコードの同梱とリンク). https://scala-native.org/en/latest/user/sbt.html — build.sbtでのC wrapper同梱・linkingOptions設定の根拠
+- (ループ4追加) rust-lang/stdarch の runtime CPU feature detection (関数マルチバージョニング). https://deepwiki.com/rust-lang/stdarch/8-runtime-cpu-feature-detection — 起動時にcpuidでAVX2/AVX-512等を判定してカーネルをディスパッチする方式。本ライブラリの命令セット選択層の参考
+- (ループ4追加) C11 の整列確保 (aligned_alloc / alignas) による64Bアライメント (AVX-512要件). C側アロケータ設計の根拠
