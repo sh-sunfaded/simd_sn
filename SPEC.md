@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: e1e6740297b41268c35367e5dfa9bff8af213a06)successfully downloaded text file (SHA: aa2fa35858711497bbcd65588dc5b11fa89581fb)successfully downloaded text file (SHA: 4a86ffdcb136b8287119879abc0f8d8ad2b72c8f)successfully downloaded text file (SHA: 0e0f2c30b6d4c0b318a04c04bfa24ff0dea192e0)# simd_sn 設計書 v0.1
+successfully downloaded text file (SHA: a8d1563a49fd4cc60d457dba0b99edd7dcf69e21)successfully downloaded text file (SHA: e1e6740297b41268c35367e5dfa9bff8af213a06)successfully downloaded text file (SHA: aa2fa35858711497bbcd65588dc5b11fa89581fb)successfully downloaded text file (SHA: 4a86ffdcb136b8287119879abc0f8d8ad2b72c8f)successfully downloaded text file (SHA: 0e0f2c30b6d4c0b318a04c04bfa24ff0dea192e0)# simd_sn 設計書 v0.1
 
 Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブラリ。
 ユーザーが書くコードは純粋な Scala に見えることを理想とする。
@@ -92,3 +92,7 @@ C/C++ ラッパーを `@extern` で呼ぶか、LLVM の自動ベクトル化に�
 - (ループ4追加) Scala Native 公式ドキュメント "Building projects with sbt" (nativeConfig / Cコードの同梱とリンク). https://scala-native.org/en/latest/user/sbt.html — build.sbtでのC wrapper同梱・linkingOptions設定の根拠
 - (ループ4追加) rust-lang/stdarch の runtime CPU feature detection (関数マルチバージョニング). https://deepwiki.com/rust-lang/stdarch/8-runtime-cpu-feature-detection — 起動時にcpuidでAVX2/AVX-512等を判定してカーネルをディスパッチする方式。本ライブラリの命令セット選択層の参考
 - (ループ4追加) C11 の整列確保 (aligned_alloc / alignas) による64Bアライメント (AVX-512要件). C側アロケータ設計の根拠
+- (ループ5追加) Stucki. "Semantics-Preserving Inlining for Metaprogramming" (Scala 2020). http://biboudis.github.io/papers/inlining-scala20.pdf と SIP-35 opaque types (https://docs.scala-lang.org/scala3/book/types-opaque-types.html) — Scala 3のinline/opaque typeによるゼロコスト抽象の基盤。DSL表層の根拠
+- (ループ5追加) sn-bindgen 公式 (indoorvivants/sn-bindgen): https://github.com/indoorvivants/sn-bindgen と設定ドキュメント https://sn-bindgen.indoorvivants.com/quickstart/ — sbtプラグインとしてCヘッダーからScala 3 Nativeバインディングを自動生成。T3の実装根拠
+- (ループ5追加) Dolbeau. "Theoretical Peak FLOPS per instruction set on modern Intel CPUs." http://dolbeau.name/dolbeau/publications/peak.pdf — 命令セット別の理論ピークFLOPS。ベンチマーク(M2)の上限見積もりの根拠
+- (ループ5追加) Porpodas et al. "Throttling Automatic Vectorization: When Less Is More." PACT 2015. https://www.cl.cam.ac.uk/~tmj32/papers/docs/porpodas15-pact.pdf — LLVMの自動ベクトル化は過剰だと逆効果な場合がある (TSLP)。自動ベクトル化との棲み分け指針の根拠
