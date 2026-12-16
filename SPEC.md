@@ -1,4 +1,4 @@
-successfully downloaded text file (SHA: a8d1563a49fd4cc60d457dba0b99edd7dcf69e21)successfully downloaded text file (SHA: e1e6740297b41268c35367e5dfa9bff8af213a06)successfully downloaded text file (SHA: aa2fa35858711497bbcd65588dc5b11fa89581fb)successfully downloaded text file (SHA: 4a86ffdcb136b8287119879abc0f8d8ad2b72c8f)successfully downloaded text file (SHA: 0e0f2c30b6d4c0b318a04c04bfa24ff0dea192e0)# simd_sn 設計書 v0.1
+successfully downloaded text file (SHA: ad36ce99be4d5de1ada2fd059e3fcbce7be5b721)successfully downloaded text file (SHA: a8d1563a49fd4cc60d457dba0b99edd7dcf69e21)successfully downloaded text file (SHA: e1e6740297b41268c35367e5dfa9bff8af213a06)successfully downloaded text file (SHA: aa2fa35858711497bbcd65588dc5b11fa89581fb)successfully downloaded text file (SHA: 4a86ffdcb136b8287119879abc0f8d8ad2b72c8f)successfully downloaded text file (SHA: 0e0f2c30b6d4c0b318a04c04bfa24ff0dea192e0)# simd_sn 設計書 v0.1
 
 Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブラリ。
 ユーザーが書くコードは純粋な Scala に見えることを理想とする。
@@ -96,3 +96,7 @@ C/C++ ラッパーを `@extern` で呼ぶか、LLVM の自動ベクトル化に�
 - (ループ5追加) sn-bindgen 公式 (indoorvivants/sn-bindgen): https://github.com/indoorvivants/sn-bindgen と設定ドキュメント https://sn-bindgen.indoorvivants.com/quickstart/ — sbtプラグインとしてCヘッダーからScala 3 Nativeバインディングを自動生成。T3の実装根拠
 - (ループ5追加) Dolbeau. "Theoretical Peak FLOPS per instruction set on modern Intel CPUs." http://dolbeau.name/dolbeau/publications/peak.pdf — 命令セット別の理論ピークFLOPS。ベンチマーク(M2)の上限見積もりの根拠
 - (ループ5追加) Porpodas et al. "Throttling Automatic Vectorization: When Less Is More." PACT 2015. https://www.cl.cam.ac.uk/~tmj32/papers/docs/porpodas15-pact.pdf — LLVMの自動ベクトル化は過剰だと逆効果な場合がある (TSLP)。自動ベクトル化との棲み分け指針の根拠
+- (ループ6追加) dyu/ffi-overhead: https://github.com/dyu/ffi-overhead — 各言語のC FFI呼び出しコスト比較データ。@extern呼び出しコスト見積もりの実測参考
+- (ループ6追加) AVX-512圧縮命令 (vpcompressd/VPCMPUQマスク) の実用例: arXiv:2508.19891 (https://arxiv.org/html/2508.19891) と loonatick-src blog "Accelerating copy_if using SIMD" (https://loonatick-src.github.io/posts/vectorized-copy-if-analysis/) — マスク一括圧縮の使いどころの参考
+- (ループ6追加) 関数マルチバージョニング: MaskRay blog (https://maskray.me/blog/2023-02-05-function-multi-versioning) と LLVM RFC "-fauto-target-clones" (https://discourse.llvm.org/t/rfc-compiler-driven-cpu-dispatch-for-x86-fauto-target-clones/92960) — C側カーネルのISA別クローン自動生成とディスパッチ。命令セット選択層の実装参考
+- (ループ6追加) Scala Native 0.5.x changelog: https://scala-native.org/en/latest/changelog/0.5.x/0.5.10.html 他 — GC (Immix/Commix) とリリースノート。0.5系の性能・安定性の前提確認
