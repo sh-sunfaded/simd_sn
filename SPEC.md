@@ -1,4 +1,4 @@
-# simd_sn 設計書 v0.1
+successfully downloaded text file (SHA: 0e0f2c30b6d4c0b318a04c04bfa24ff0dea192e0)# simd_sn 設計書 v0.1
 
 Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブラリ。
 ユーザーが書くコードは純粋な Scala に見えることを理想とする。
@@ -75,3 +75,9 @@ C/C++ ラッパーを `@extern` で呼ぶか、LLVM の自動ベクトル化に�
 
 - 小さいループでは FFI 越しの呼び出しコストが乗りスカラーが勝つ場合がある -> README で棲み分け指針を明記
 - 2b はコンパイラバージョン追従コストが高い -> 段階移行で吸収する
+## 9. 参考文献 (2026-12-17 調査ループ1, Semantic Scholar経由で収集)
+
+- Kruppe, Oppermann, Sommer, Koch. "Extending LLVM for Lightweight SPMD Vectorization: Using SIMD and Vector Instructions Easily from Any Language." CGO 2019. https://ieeexplore.ieee.org/document/8661165/ — 2b (コンパイラ/LLVM拡張で任意言語からSIMDを叩く) の直接の先行研究。フロントエンド別コード29〜37行でC/C++/RustにSIMDを足せると主張
+- Stojanov, Ofenbeck, Rompf, Püschel. "Abstracting Vector Architectures in Library Generators: Case Study Convolution Filters." ARRAY@PLDI 2014. https://dl.acm.org/doi/10.1145/2627373.2627376 — 2a (DSL/ジェネレータ側でベクトルアーキテクチャを抽象化する) 設計の参考
+- Amiri, Shahbahrami, Pohl, Juurlink. "Performance evaluation of implicit and explicit SIMDization." Microprocessors and Microsystems 63:158-168, 2018. https://www.sciencedirect.com/science/article/abs/pii/S0141933117304970 — 自動ベクトル化 vs 明示intrinsicsの性能比較。棲み分け指針の根拠
+- Halli, Charles, Méhaut. "Performance comparison between Java and JNI for optimal implementation of computational micro-kernels." arXiv:1412.6765, 2014. https://arxiv.org/abs/1412.6765 — FFI (JNI) 経由マイクロカーネルの呼び出しコストとアライメント等の最適化。2aのFFIオーバーヘッド見積もりの根拠
