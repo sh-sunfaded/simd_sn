@@ -1,0 +1,90 @@
+# AVX2-only check 2026-12-17T17:35:56+09:00 (git 37ead5f)
+clang: clang version 21.1.8
+
+## Per-source objects (compiled here, -O2 -mavx2 -mfma -ffp-contract=off -DNDEBUG)
+## bench/results/avx2-check-2026-12-17/objs/avx2.c.o
+- instructions: 88
+- functions with AVX-512 instructions: 0
+- AVX-512 instructions outside `simdsn_vec16f_*`: 0
+- functions using ymm (AVX/AVX2 256-bit): 10
+- VEX-encoded (v*) mnemonics, distinct: 11; instructions: 39
+  vaddps(1), vaddss(1), vbroadcastss(1), vextractf128(1), vfmadd213ps(1), vhaddps(2), vmovaps(17), vmovups(2), vmulps(2), vsubps(1), vzeroupper(10)
+
+## bench/results/avx2-check-2026-12-17/objs/avx512.c.o
+- instructions: 92
+- functions with AVX-512 instructions: 10
+  - `simdsn_vec16f_add`: 3 AVX-512 instructions
+  - `simdsn_vec16f_dot`: 4 AVX-512 instructions
+  - `simdsn_vec16f_fill`: 2 AVX-512 instructions
+  - `simdsn_vec16f_fma`: 4 AVX-512 instructions
+  - `simdsn_vec16f_load`: 2 AVX-512 instructions
+  - `simdsn_vec16f_loadu`: 2 AVX-512 instructions
+  - `simdsn_vec16f_mul`: 3 AVX-512 instructions
+  - `simdsn_vec16f_store`: 2 AVX-512 instructions
+  - `simdsn_vec16f_storeu`: 2 AVX-512 instructions
+  - `simdsn_vec16f_sub`: 3 AVX-512 instructions
+- AVX-512 instructions outside `simdsn_vec16f_*`: 0
+- functions using ymm (AVX/AVX2 256-bit): 1
+- VEX-encoded (v*) mnemonics, distinct: 13; instructions: 43
+  vaddps(4), vaddss(1), vbroadcastss(1), vextractf128(1), vextractf64x4(1), vfmadd213ps(1), vmovaps(17), vmovshdup(1), vmovups(2), vmulps(2), vshufpd(1), vsubps(1), vzeroupper(10)
+
+## bench/results/avx2-check-2026-12-17/objs/common.c.o
+- instructions: 16
+- functions with AVX-512 instructions: 0
+- AVX-512 instructions outside `simdsn_vec16f_*`: 0
+- functions using ymm (AVX/AVX2 256-bit): 0
+- VEX-encoded (v*) mnemonics, distinct: 0; instructions: 0
+  
+
+## bench/results/avx2-check-2026-12-17/objs/simd_bench_ref.c.o
+- instructions: 323
+- functions with AVX-512 instructions: 0
+- AVX-512 instructions outside `simdsn_vec16f_*`: 0
+- functions using ymm (AVX/AVX2 256-bit): 2
+- VEX-encoded (v*) mnemonics, distinct: 9; instructions: 109
+  vaddps(5), vaddss(15), vfmadd213ps(5), vfmadd213ss(6), vmovss(43), vmovups(25), vmulss(5), vxorps(3), vzeroupper(2)
+
+## bench/results/avx2-check-2026-12-17/objs/sse.c.o
+- instructions: 76
+- functions with AVX-512 instructions: 0
+- AVX-512 instructions outside `simdsn_vec16f_*`: 0
+- functions using ymm (AVX/AVX2 256-bit): 0
+- VEX-encoded (v*) mnemonics, distinct: 8; instructions: 27
+  vaddps(1), vbroadcastss(1), vfmadd213ps(1), vhaddps(2), vmovaps(17), vmovups(2), vmulps(2), vsubps(1)
+
+VERDICT: PASS: AVX-512 code is confined to simdsn_vec16f_* (avx512.c)
+
+## Linked binaries
+## bench/target/scala-3.3.6/simd_sn-bench
+- instructions: 271828
+- functions with AVX-512 instructions: 5
+  - `simdsn_vec16f_add`: 3 AVX-512 instructions
+  - `simdsn_vec16f_dot`: 4 AVX-512 instructions
+  - `simdsn_vec16f_fma`: 4 AVX-512 instructions
+  - `simdsn_vec16f_load`: 2 AVX-512 instructions
+  - `simdsn_vec16f_store`: 2 AVX-512 instructions
+- AVX-512 instructions outside `simdsn_vec16f_*`: 0
+- functions using ymm (AVX/AVX2 256-bit): 26
+- VEX-encoded (v*) mnemonics, distinct: 31; instructions: 517
+  vaddps(10), vaddsd(2), vaddss(17), vcvtsi2sd(1), vcvttsd2si(1), vextractf128(2), vextractf64x4(1), vfmadd213ps(7), vfmadd213ss(6), vhaddps(2), vmovaps(30), vmovdqa(2), vmovdqu(1), vmovq(2), vmovsd(5), vmovshdup(1), vmovss(43), vmovupd(30), vmovups(263), vmulps(2), vmulsd(3), vmulss(5), vpand(1), vpcmpeqb(1), vpermilps(1), vpunpckldq(2), vshufpd(3), vsubpd(2), vxorpd(2), vxorps(28), vzeroupper(41)
+
+VERDICT: PASS: AVX-512 code is confined to simdsn_vec16f_* (avx512.c)
+
+## target/scala-3.3.6/simd_sn-test
+- instructions: 1230520
+- functions with AVX-512 instructions: 8
+  - `simdsn_vec16f_dot`: 4 AVX-512 instructions
+  - `simdsn_vec16f_fill`: 2 AVX-512 instructions
+  - `simdsn_vec16f_load`: 2 AVX-512 instructions
+  - `simdsn_vec16f_loadu`: 2 AVX-512 instructions
+  - `simdsn_vec16f_mul`: 3 AVX-512 instructions
+  - `simdsn_vec16f_store`: 2 AVX-512 instructions
+  - `simdsn_vec16f_storeu`: 2 AVX-512 instructions
+  - `simdsn_vec16f_sub`: 3 AVX-512 instructions
+- AVX-512 instructions outside `simdsn_vec16f_*`: 0
+- functions using ymm (AVX/AVX2 256-bit): 33
+- VEX-encoded (v*) mnemonics, distinct: 32; instructions: 526
+  vaddps(4), vaddsd(4), vaddss(2), vbroadcastss(3), vcvtsi2sd(1), vcvttsd2si(1), vdivsd(2), vextractf128(2), vextractf64x4(1), vfmadd213ps(2), vhaddps(4), vmovapd(2), vmovaps(56), vmovdqa(2), vmovdqu(1), vmovq(4), vmovsd(5), vmovshdup(1), vmovupd(30), vmovups(281), vmulps(6), vmulsd(3), vpand(1), vpcmpeqb(1), vpermilps(4), vpunpckldq(4), vshufpd(5), vsubpd(4), vsubps(3), vxorpd(4), vxorps(32), vzeroupper(51)
+
+VERDICT: PASS: AVX-512 code is confined to simdsn_vec16f_* (avx512.c)
+
