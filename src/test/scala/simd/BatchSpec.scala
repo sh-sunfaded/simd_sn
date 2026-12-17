@@ -203,4 +203,16 @@ class BatchSpec extends munit.FunSuite {
     for j <- 0 until n do assertEquals(bits(dst(j)), bits(ref(j)), clue = s"i=$j")
     freeF(a); freeF(b); freeF(c); freeF(dst); freeF(ref)
   }
+
+  test("Batch.fma single-rounding regression: the T8 double-rounding case (SPEC §4)") {
+    // a = 0x1.3508aap+0, b = 0x1.2cb1fap+0, c = 0x1.9cdf8cp+8. The exact a*b+c rounds to 0x43cf2545 in
+    // one step; going through a double and narrowing gave 0x43cf2544.
+    val a = allocF(1); val b = allocF(1); val c = allocF(1); val dst = allocF(1)
+    a(0) = java.lang.Float.intBitsToFloat(0x3f9a8455)
+    b(0) = java.lang.Float.intBitsToFloat(0x3f9658fd)
+    c(0) = java.lang.Float.intBitsToFloat(0x43ce6fc6)
+    Batch.fma(a, b, c, dst, 1) // n = 1: the whole call is the scalar tail
+    assertEquals(bits(dst(0)), 0x43cf2545)
+    freeF(a); freeF(b); freeF(c); freeF(dst)
+  }
 }
