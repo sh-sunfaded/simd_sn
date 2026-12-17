@@ -5,7 +5,7 @@ Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブ�
 
 - repo: https://github.com/sh-sunfaded/simd_sn
 - 作成日: 2026-12-17 / v0.2更新日: 2026-12-17 / v0.3更新日: 2026-12-17
-- ステータス: 設計確定済み (v0.3 で duet検証の未決14件をすべて決定)。実装は T2〜T5 完了 (9a602aa/68a7c18/23fce41/ffb904c。T5はレビュー指摘2件ありT6で修正)、T6以降が未着手
+- ステータス: 設計確定済み (v0.3 で duet検証の未決14件をすべて決定)。実装は T2〜T6 完了 (9a602aa/68a7c18/23fce41/ffb904c/37ead5f)、T7以降が未着手
 - 後続採用先: Fluorite (ai-terminal-mcp プロジェクト) への採用を予定
 
 v0.3の変更点: docs/duet/2026-12-17-spec-v0.2-duet.md の検証結果を反映した。
@@ -131,8 +131,8 @@ docs/                              ADR・duet検証・テスト戦略・ベン�
 | T3 | sn-bindgen統合 (Manualモード、生成コードをチェックイン) + munit検証テスト | 完了 (68a7c18) |
 | T4 | Scala DSL Vec8 (opaque type + extension + inline → @extern、ポインタABI) | 完了 (23fce41)。レビュー指摘: alloc はCヒープなのに free 無し → T5で修正 |
 | T5 | Vec4/Vec16 + load/loadAligned/store系 + バッチAPI。Vec16 は AVX-512 opt-in・性能主張なし (ADR-002。devhost実測で256bitデータパス確認済み) | 完了 (ffb904c)。レビュー指摘2件: (a) free extension 未実装、(b) -mavx512f/-mavx512vl がグローバルflagsに入りAVX-512VL必須化 → ともにT6で修正 |
-| T6 | アライメント契約の実装と検証 (32B/64B、アロケータの切り上げ) + **T5指摘の修正2件**: (a) `avx512.c` の全関数に `__attribute__((target("avx512f,avx512vl")))` を付け、build.sbt のグローバル compileOptions/linkingOptions から `-mavx512f -mavx512vl` を除去 (`-mavx2 -mfma` のみ残す。SPEC §6: AVX2+FMAが必須、Vec16はopt-in)。(b) Vec4f/Vec8f/Vec16f に `free` extension を追加し `simdsn_free_aligned` を呼ぶ (alloc はCヒープのため解放経路が必須)。あわせて両修正のmunitテスト (free後の再allocが動くこと、バイナリがAVX2のみで動くことの確認はT7実測で) | 未着手 |
-| T7 | ベンチマーク3水準比較 (bench/、比較条件はADR-021) | 未着手 |
+| T6 | アライメント契約 + T5指摘の修正2件 (avx512 target attribute化・グローバルflagsからのAVX-512除去、Vecへfree追加) | 完了 (37ead5f) |
+| T7 | ベンチマーク3水準比較 (bench/)。水準: (1) スカラー参照 (-O3、自動ベクトル化あり) (2) per-Vec DSL呼び出し (2a構成) (3) バッチAPI。比較条件はADR-021どおり両側同じcompileOptions/LTO/ツールチェーン。devhost (Ryzen AI 7 350) で実測し、演算ごと×nごとの表を作成。結果は README の指針節へ反映し、AVX-512 (Vec16) は性能主張なし (256bitデータパス実測済み、docs/measurements/2026-12-17-devhost-pre-t2.md)。あわせてT6で残した「バイナリがAVX2のみで動くこと」の確認 (AVX-512命令を含まないことのobjdump確認を含む) もここで実施 | 未着手 |
 | T8 | ドキュメント整備 (README指針をdevhost実測表で確定) | 未着手 |
 | T9 | リリース準備 (CHANGELOG, タグ, Release) | 未着手 |
 
