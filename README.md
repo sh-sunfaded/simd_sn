@@ -14,7 +14,7 @@ Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブ�
 - 純Scala風DSL (opaque type + extension + inline) がコンパイル時に `@extern` の C wrapper 呼び出しへ展開される (ポインタABI)
 - C 側は AVX2 intrinsics。FFI境界はポインタ渡し、release では ThinLTO で C 側までインライン化
 - バインディングは sn-bindgen で自動生成し、生成コードはテストで検証する
-- 性能が出るのは縮約 (dot) のバッチAPI。要素ごとの演算は自動ベクトル化の方が速く、演算ごとの DSL は手軽さ担当 (下の指針節)
+- 性能が出るのは縮約 (dot) のバッチAPI。C で書いた要素ごとのループは自動ベクトル化の方が速い (Scala のループはベクトル化されず Batch が速い)。演算ごとの DSL は手軽さ担当 (下の指針節)
 - v0.1〜v0.3 は AVX2 + FMA 固定。AVX-512 (Vec16) はオプトイン・性能主張なし。2b (NIR拡張) へ段階移行し Fluorite へ採用予定
 
 ## 要件
@@ -108,12 +108,12 @@ devhost (AMD Ryzen AI 7 350) での実測。値は ns/要素 の中央値。L1 �
 
 | 演算 | 指針 | 実測 |
 |---|---|---|
-| 要素ごとの add / fma | 自動ベクトル化に任せる。バッチ・DSL は使わない (n=8 を除く) | n=64〜65536 で L1 より遅い。バッチは 1.7〜3.4 倍遅い (n=1024 では 0.034 / 0.047 ns の L1 に対し 3.4 / 3.1 倍)。DSL は n=1024 で L1 の約 1/100 |
+| 要素ごとの add / fma | C で書けるなら自動ベクトル化に任せる。バッチ・DSL は使わない (n=8 を除く)。Scala のループなら下の注を見る | n=64〜65536 で L1 より遅い。バッチは 1.7〜3.4 倍遅い (n=1024 では 0.034 / 0.047 ns の L1 に対し 3.4 / 3.1 倍)。DSL は n=1024 で L1 の約 1/100 |
 | dot (縮約) | `Batch.dot` を使う | n=64〜1M で L1 の 1.75〜2.3 倍速い (n=1024〜1M では 2.08〜1.93 倍) |
 | 1 チャンク (n=8) | バッチを使う | バッチは L1 より 1.35〜1.71 倍速い (add 1.71 / fma 1.35 / dot 1.47) |
 | 演算ごとの DSL (`Vec8f` の `+` 等) | 性能目的には使わない | add は n=1024 で L1 の約 1/100、dot は約 1/5 |
 
-- 素朴な C ループは clang が add / fma をベクトル化する (ベンチの L1)。Scala 側の素朴ループの自動ベクトル化は未計測。
+- 素朴な C ループは clang が add / fma をベクトル化する (ベンチの L1)。Scala で書いたループ (`Ptr[Float]` / `Array[Float]`) は自動ベクトル化されない (objdump で確認)。利用側アプリの実測では、fma は `Batch.fma` が Scala の `a*b+c` ループの 2.3〜3.6 倍、dot は `Batch.dot` が約 2 倍 (n=64 以上): [docs/measurements/2026-12-18-devhost-consumer-bench.md](docs/measurements/2026-12-18-devhost-consumer-bench.md)
 - DSL の遅さは主に演算ごとの Vec の確保・解放によると推定する (切り分けの測定は未実施)。
 - Vec16 (AVX-512) は性能主張なし (ADR-002)。devhost の数値は記録に残すが、一般化しない。
 - 旧記述の「要素ごとの演算は差がほぼない」「dot はスカラの 17 倍」は devhost では再現しなかった (dot は約 2 倍)。17 倍は duet (Xeon) の値。
