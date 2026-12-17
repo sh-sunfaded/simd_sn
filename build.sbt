@@ -66,3 +66,14 @@ lazy val root = (project in file("."))
       .withLinkingOptions(Seq("-mavx2", "-mfma"))
     }
   )
+
+// T7: ベンチマーク (bench/)。3水準 (スカラー参照 / per-Vec DSL / バッチAPI) を
+// 同一バイナリで計測する。nativeConfig は root の値をそのまま使い、ここでは上書きしない
+// (ADR-021: 両側に同じ compileOptions・同じ LTO モード・同じツールチェーン)。
+lazy val bench = (project in file("bench"))
+  .enablePlugins(ScalaNativePlugin)
+  .dependsOn(root)
+  .settings(
+    name := "simd_sn-bench",
+    nativeConfig := (root / nativeConfig).value
+  )

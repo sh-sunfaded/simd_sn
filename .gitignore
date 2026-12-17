@@ -17,3 +17,4 @@ project/.bsp/
 .sakana/
 # measurement binaries
 docs/measurements/measure_*
+bench/results/*/objs/
