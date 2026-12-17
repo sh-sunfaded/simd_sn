@@ -21,6 +21,7 @@ class VecSpec extends munit.FunSuite {
     Zone {
       val v = Vec4f.alloc
       assertEquals(v.ptr.toLong % 16L, 0L)
+      v.free
     }
   }
 
@@ -92,6 +93,16 @@ class VecSpec extends munit.FunSuite {
     }
   }
 
+  test("Vec4f free then re-alloc yields new aligned pointer") {
+    Zone {
+      val v1 = Vec4f.alloc
+      v1.free
+      val v2 = Vec4f.fill(7.0f)
+      assertEquals(v2.ptr.toLong % 16L, 0L)
+      for i <- 0 until 4 do assertEquals(v2.lane(i), 7.0f)
+    }
+  }
+
   test("Vec4f loadAligned / storeAligned roundtrip") {
     Zone {
       val buf = Vec4f.alloc
@@ -108,6 +119,7 @@ class VecSpec extends munit.FunSuite {
     Zone {
       val v = Vec8f.alloc
       assertEquals(v.ptr.toLong % 32L, 0L)
+      v.free
     }
   }
 
@@ -210,6 +222,16 @@ class VecSpec extends munit.FunSuite {
     }
   }
 
+  test("Vec8f free then re-alloc yields new aligned pointer") {
+    Zone {
+      val v1 = Vec8f.alloc
+      v1.free
+      val v2 = Vec8f.fill(9.0f)
+      assertEquals(v2.ptr.toLong % 32L, 0L)
+      for i <- 0 until 8 do assertEquals(v2.lane(i), 9.0f)
+    }
+  }
+
   test("Vec8f loadAligned / storeAligned roundtrip on aligned memory") {
     Zone {
       val buf = Vec8f.alloc
@@ -226,6 +248,7 @@ class VecSpec extends munit.FunSuite {
     Zone {
       val v = Vec16f.alloc
       assertEquals(v.ptr.toLong % 64L, 0L)
+      v.free
     }
   }
 
@@ -305,6 +328,16 @@ class VecSpec extends munit.FunSuite {
       val dst = Vec16f.load(unaligned)
       for i <- 0 until 16 do assertEquals(dst.lane(i), src.lane(i), clue = s"lane $i")
       simd.gen.common.functions.simdsn_free_aligned(raw)
+    }
+  }
+
+  test("Vec16f free then re-alloc yields new aligned pointer") {
+    Zone {
+      val v1 = Vec16f.alloc
+      v1.free
+      val v2 = Vec16f.fill(3.14f)
+      assertEquals(v2.ptr.toLong % 64L, 0L)
+      for i <- 0 until 16 do assertEquals(v2.lane(i), 3.14f)
     }
   }
 

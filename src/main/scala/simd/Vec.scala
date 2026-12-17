@@ -42,6 +42,8 @@ object Vec4f {
 
   extension (v: Vec4f) {
     inline def ptr: Ptr[Float] = v
+    inline def free: Unit =
+      gen.common.functions.simdsn_free_aligned(v.asInstanceOf[Ptr[Byte]])
     inline def store(dst: Ptr[Float]): Unit =
       gen.sse.functions.simdsn_vec4f_storeu(v, dst)
     inline def storeAligned(dst: Ptr[Float]): Unit =
@@ -92,6 +94,8 @@ object Vec8f {
 
   extension (v: Vec8f) {
     inline def ptr: Ptr[Float] = v
+    inline def free: Unit =
+      gen.common.functions.simdsn_free_aligned(v.asInstanceOf[Ptr[Byte]])
     inline def store(dst: Ptr[Float]): Unit =
       gen.functions.simdsn_vec8f_storeu(v, dst)
     inline def storeAligned(dst: Ptr[Float]): Unit =
@@ -146,6 +150,8 @@ object Vec16f {
 
   extension (v: Vec16f) {
     inline def ptr: Ptr[Float] = v
+    inline def free: Unit =
+      gen.common.functions.simdsn_free_aligned(v.asInstanceOf[Ptr[Byte]])
     inline def store(dst: Ptr[Float]): Unit =
       gen.avx512.functions.simdsn_vec16f_storeu(v, dst)
     inline def storeAligned(dst: Ptr[Float]): Unit =
