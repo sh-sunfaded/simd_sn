@@ -9,8 +9,8 @@
 #include <assert.h>
 #include <math.h>
 #include <float.h>
-#include "../../../../main/resources/c/simd/common.h"
-#include "../../../../main/resources/c/simd/avx2.h"
+#include "../../../../main/resources/scala-native/simd/common.h"
+#include "../../../../main/resources/scala-native/simd/avx2.h"
 
 static inline float ref_add(float a, float b) { return a + b; }
 static inline float ref_sub(float a, float b) { return a - b; }
