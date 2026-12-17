@@ -29,6 +29,26 @@ lazy val root = (project in file("."))
         .addCImport("common.h")
         .withClangFlags(
           Seq("-I" + ((Compile / resourceDirectory).value / "scala-native" / "simd").toString)
+        ),
+      Binding(
+        (Compile / resourceDirectory).value / "scala-native" / "simd" / "sse.h",
+        "simd.gen.sse"
+      )
+        .addCImport("sse.h")
+        .withClangFlags(
+          Seq("-I" + ((Compile / resourceDirectory).value / "scala-native" / "simd").toString)
+        ),
+      Binding(
+        (Compile / resourceDirectory).value / "scala-native" / "simd" / "avx512.h",
+        "simd.gen.avx512"
+      )
+        .addCImport("avx512.h")
+        .withClangFlags(
+          Seq(
+            "-I" + ((Compile / resourceDirectory).value / "scala-native" / "simd").toString,
+            "-mavx512f",
+            "-mavx512vl"
+          )
         )
     ),
     // v0.3 (duet検証 反映、ADR-014/015/017):
@@ -41,7 +61,9 @@ lazy val root = (project in file("."))
     nativeConfig ~= { _
       .withMode(scalanative.build.Mode.releaseFull)
       .withLTO(scalanative.build.LTO.thin)
-      .withCompileOptions(Seq("-mavx2", "-mfma", "-ffp-contract=off", "-DNDEBUG"))
-      .withLinkingOptions(Seq("-mavx2", "-mfma"))
+      // -mavx512f -mavx512vl for Vec16f (SPEC §4 / T5).
+      // SSE intrinsics compile fine under -mavx2 so no extra flag needed for Vec4f.
+      .withCompileOptions(Seq("-mavx2", "-mfma", "-mavx512f", "-mavx512vl", "-ffp-contract=off", "-DNDEBUG"))
+      .withLinkingOptions(Seq("-mavx2", "-mfma", "-mavx512f", "-mavx512vl"))
     }
   )
