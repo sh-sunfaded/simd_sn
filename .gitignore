@@ -13,5 +13,7 @@ project/.bsp/
 .cache/
 .sbt_workspace/
 .run/
+.ivy2/
+.sakana/
 # measurement binaries
 docs/measurements/measure_*
