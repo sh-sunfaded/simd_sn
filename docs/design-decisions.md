@@ -27,7 +27,7 @@ ADR-002/003/006 の根拠文を修正し、ADR-012〜021 を追加した。
 - 影響: T3 で生成コードへの検査テストを実装。T2前に sn-bindgen の Limitations ページを読む
 
 ## ADR-006: アライメントは C 側で確保。stackalloc は使わない (根拠文 v0.3で修正)
-- 決定: AVX2=32B / AVX-512=64B の整列は C 側アロケータ (aligned_alloc、サイズは32の倍数に切り上げ) で確保 (ADR-016)
+- 決定: AVX2=32B / AVX-512=64B の整列は C 側アロケータ (aligned_alloc、サイズは alignment の倍数に切り上げ) で確保 (ADR-016)
 - 根拠: **v0.3で修正**。旧根拠「stackalloc の ABI 依存誤割当 issue あり」は出典が見つからず削除。現根拠は「Scala Native の文書が stackalloc のアライメントを保証していない」こと
 - 影響: ユーザー確保バッファは既定 load (非整列) 経由で渡す契約
 
@@ -35,6 +35,7 @@ ADR-002/003/006 の根拠文を修正し、ADR-012〜021 を追加した。
 - 決定: 性能の主役は配列単位のバッチAPI (特に縮約)。単純な要素演算は自動ベクトル化で十分と README に明記。指針は devhost で演算ごと・nごとに測った表で示す
 - 根拠: duet実測 M-FFI/M-dot (dot は AVX2 バッチがスカラの17倍、単純fmaは自動ベクトル化と同等)、Halli arXiv:1412.6765、dyu/ffi-overhead
 - 影響: bench で演算ごとの表を取り README に反映
+- 追記 (T8、devhost 実測): 上の duet 値 (dot 17 倍、fma は自動ベクトル化と同等) は devhost では再現しなかった。実測では dot はスカラー比で約 2 倍、単純 fma はバッチが L1 より 1.7〜3.4 倍遅い (n=64〜65536)。決定 (指針を実測表で示す) は変更しない。出典: docs/measurements/2026-12-17-devhost-t7-bench.md
 
 ## ADR-008: 2b (NIR拡張) は v0.1〜v0.3 では拡張ポイントのみ
 - 根拠: Shabalin 博士論文 + Scala Native contrib ドキュメント (NIR = LLVM asm サブセット)。duet判断1: Panama/WASM-SIMD の事例は「明示SIMD型をコンパイラが知る」ことの価値を示す
@@ -63,7 +64,7 @@ ADR-002/003/006 の根拠文を修正し、ADR-012〜021 を追加した。
 - 根拠: duet実測 M-bitexact
 - 影響: テスト参照実装も fmaf 明示 + -ffp-contract=off
 
-## ADR-016 (v0.3): アロケータはサイズを32の倍数に切り上げて aligned_alloc
+## ADR-016 (v0.3): アロケータはサイズを alignment の倍数に切り上げて aligned_alloc
 - 根拠: C11 aligned_alloc の「size は alignment の倍数」規則は DR 460/C17 で緩和されたが、古い環境では NULL を返しうる (glibc bug 20137)
 - 影響: common.c の実装仕様
 
@@ -71,6 +72,7 @@ ADR-002/003/006 の根拠文を修正し、ADR-012〜021 を追加した。
 - 決定: release の compileOptions に -DNDEBUG を付け C の assert を消す。アライメント等の契約検査はバッチ API の入口で1回だけ行う
 - 根拠: Scala Native は release でも NDEBUG を自動で付けない (LLVM.scala)。演算ごとの呼び出しで毎回 assert が走るコストを避ける (duet判断3)
 - 影響: SPEC §4 の契約記述を更新済み
+- 実装注記 (T8): バッチ入口の検査は `Batch.scala` にまだない。整列違反は NDEBUG でも整列ロードで SIGSEGV になる (SPEC §4 既知の差)
 
 ## ADR-018 (v0.3): 既定の load/store は非整列許容。整列版は loadAligned/storeAligned
 - 根拠: duet実測 M-align (この測定ではアライメント差はほぼなし)。使いやすさ優先で既定を非整列にし、整列版は明示的な最適化として残す

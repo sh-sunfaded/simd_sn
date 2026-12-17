@@ -15,7 +15,7 @@
    - 根拠: bindgen 系ツールのバグ分析 (Cai et al. ACM TOSEM 2026)。sn-bindgen の Limitations ページは T2 前に読む
 4. アライメント契約テスト
    - load (既定=非整列) が非整列アドレスで正しく動くこと (ADR-018)
-   - loadAligned/storeAligned の整列契約 (Vec8=32B, Vec16=64B)。違反検出はデバッグ時の assert + バッチ入口の1回検査
+   - loadAligned/storeAligned の整列契約 (Vec8=32B, Vec16=64B)。違反検出はデバッグ時の assert + バッチ入口の1回検査 (バッチ入口の検査は T8 時点で未実装。SPEC §4 参照)
 
 ## 判定基準 (ADR-020、duet実測に基づく)
 
@@ -27,7 +27,7 @@
 ## サニタイザとツールチェーン
 
 - ASan/UBSan 下でもテストを回す (生成コードの未定義動作は値一致では見えない。Crustify の事例で213件のUBバグ)
-- LLVM / Scala Native / sn-bindgen のバージョンを CI で固定し、その組み合わせで差分テストを回す
+- LLVM / Scala Native / sn-bindgen のバージョンを CI で固定し、その組み合わせで差分テストを回す (T8 時点: clang は CI で未固定。SPEC §4 既知の差)
 
 ## 既知の落とし穴
 
