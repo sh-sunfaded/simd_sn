@@ -59,7 +59,7 @@ def levels_for(agg, op):
 
 def write_csv(agg, path):
     with open(path, "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["op", "n", "level", "ns_per_elem_median", "spread_rel", "runs", "gflops"])
         for (op, n, lv) in sorted(agg, key=lambda k: (OPS.index(k[0]), k[1], LEVEL_ORDER.index(k[2]))):
             med, spread, runs = agg[(op, n, lv)]
