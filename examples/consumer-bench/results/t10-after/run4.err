@@ -1,0 +1,112 @@
+verify dot positive n=       8 scalar   err/tol=0.0980
+verify dot positive n=       8 scalar_arr err/tol=0.0980
+verify dot positive n=       8 batch8   err/tol=0.0480
+verify dot positive n=       8 dsl8     err/tol=0.0480
+verify dot mixed    n=       8 scalar   err/tol=0.0264
+verify dot mixed    n=       8 scalar_arr err/tol=0.0264
+verify dot mixed    n=       8 batch8   err/tol=0.0383
+verify dot mixed    n=       8 dsl8     err/tol=0.0383
+verify dot positive n=      64 scalar   err/tol=0.0005
+verify dot positive n=      64 scalar_arr err/tol=0.0005
+verify dot positive n=      64 batch8   err/tol=0.0035
+verify dot positive n=      64 dsl8     err/tol=0.0035
+verify dot positive n=      64 batch16  err/tol=0.0035
+verify dot mixed    n=      64 scalar   err/tol=0.0065
+verify dot mixed    n=      64 scalar_arr err/tol=0.0065
+verify dot mixed    n=      64 batch8   err/tol=0.0141
+verify dot mixed    n=      64 dsl8     err/tol=0.0141
+verify dot mixed    n=      64 batch16  err/tol=0.0338
+verify dot positive n=    1024 scalar   err/tol=0.0030
+verify dot positive n=    1024 scalar_arr err/tol=0.0030
+verify dot positive n=    1024 batch8   err/tol=0.0493
+verify dot positive n=    1024 dsl8     err/tol=0.0493
+verify dot positive n=    1024 batch16  err/tol=0.0024
+verify dot mixed    n=    1024 scalar   err/tol=0.0005
+verify dot mixed    n=    1024 scalar_arr err/tol=0.0005
+verify dot mixed    n=    1024 batch8   err/tol=0.0020
+verify dot mixed    n=    1024 dsl8     err/tol=0.0020
+verify dot mixed    n=    1024 batch16  err/tol=0.0043
+verify dot positive n=   65536 scalar   err/tol=0.0006
+verify dot positive n=   65536 scalar_arr err/tol=0.0006
+verify dot positive n=   65536 batch8   err/tol=0.0058
+verify dot positive n=   65536 dsl8     err/tol=0.0058
+verify dot positive n=   65536 batch16  err/tol=0.0075
+verify dot mixed    n=   65536 scalar   err/tol=0.0000
+verify dot mixed    n=   65536 scalar_arr err/tol=0.0000
+verify dot mixed    n=   65536 batch8   err/tol=0.0000
+verify dot mixed    n=   65536 dsl8     err/tol=0.0000
+verify dot mixed    n=   65536 batch16  err/tol=0.0000
+verify dot positive n= 1048576 scalar   err/tol=0.0051
+verify dot positive n= 1048576 scalar_arr err/tol=0.0051
+verify dot positive n= 1048576 batch8   err/tol=0.0049
+verify dot positive n= 1048576 dsl8     err/tol=0.0049
+verify dot positive n= 1048576 batch16  err/tol=0.0043
+verify dot mixed    n= 1048576 scalar   err/tol=0.0000
+verify dot mixed    n= 1048576 scalar_arr err/tol=0.0000
+verify dot mixed    n= 1048576 batch8   err/tol=0.0000
+verify dot mixed    n= 1048576 dsl8     err/tol=0.0000
+verify dot mixed    n= 1048576 batch16  err/tol=0.0000
+verify dot positive n=      21 scalar   err/tol=0.0336
+verify dot positive n=      21 scalar_arr err/tol=0.0336
+verify dot positive n=      21 batch8   err/tol=0.1117
+verify dot mixed    n=      21 scalar   err/tol=0.0206
+verify dot mixed    n=      21 scalar_arr err/tol=0.0206
+verify dot mixed    n=      21 batch8   err/tol=0.0075
+verify dot positive n=    1003 scalar   err/tol=0.0026
+verify dot positive n=    1003 scalar_arr err/tol=0.0026
+verify dot positive n=    1003 batch8   err/tol=0.0580
+verify dot mixed    n=    1003 scalar   err/tol=0.0005
+verify dot mixed    n=    1003 scalar_arr err/tol=0.0005
+verify dot mixed    n=    1003 batch8   err/tol=0.0015
+verify fma positive n=8 batch8 mismatches=0
+verify fma positive n=8 dsl8   mismatches=0
+verify fma positive n=       8 scalar_muladd     differs-from-fma=3 (37.50%) worst err/tol=0.477
+verify fma positive n=8 scalar_arr mismatches=0
+verify fma positive n=       8 scalar_arr_muladd differs-from-fma=3 (37.50%) worst err/tol=0.477
+verify fma mixed n=8 batch8 mismatches=0
+verify fma mixed n=8 dsl8   mismatches=0
+verify fma mixed    n=       8 scalar_muladd     differs-from-fma=2 (25.00%) worst err/tol=0.479
+verify fma mixed n=8 scalar_arr mismatches=0
+verify fma mixed    n=       8 scalar_arr_muladd differs-from-fma=2 (25.00%) worst err/tol=0.479
+verify fma positive n=64 batch8 mismatches=0
+verify fma positive n=64 dsl8   mismatches=0
+verify fma positive n=      64 scalar_muladd     differs-from-fma=16 (25.00%) worst err/tol=0.477
+verify fma positive n=64 scalar_arr mismatches=0
+verify fma positive n=      64 scalar_arr_muladd differs-from-fma=16 (25.00%) worst err/tol=0.477
+verify fma mixed n=64 batch8 mismatches=0
+verify fma mixed n=64 dsl8   mismatches=0
+verify fma mixed    n=      64 scalar_muladd     differs-from-fma=14 (21.88%) worst err/tol=0.610
+verify fma mixed n=64 scalar_arr mismatches=0
+verify fma mixed    n=      64 scalar_arr_muladd differs-from-fma=14 (21.88%) worst err/tol=0.610
+verify fma positive n=1024 batch8 mismatches=0
+verify fma positive n=1024 dsl8   mismatches=0
+verify fma positive n=    1024 scalar_muladd     differs-from-fma=263 (25.68%) worst err/tol=0.737
+verify fma positive n=1024 scalar_arr mismatches=0
+verify fma positive n=    1024 scalar_arr_muladd differs-from-fma=263 (25.68%) worst err/tol=0.737
+verify fma mixed n=1024 batch8 mismatches=0
+verify fma mixed n=1024 dsl8   mismatches=0
+verify fma mixed    n=    1024 scalar_muladd     differs-from-fma=283 (27.64%) worst err/tol=0.731
+verify fma mixed n=1024 scalar_arr mismatches=0
+verify fma mixed    n=    1024 scalar_arr_muladd differs-from-fma=283 (27.64%) worst err/tol=0.731
+verify fma positive n=65536 batch8 mismatches=0
+verify fma positive n=65536 dsl8   mismatches=0
+verify fma positive n=   65536 scalar_muladd     differs-from-fma=16209 (24.73%) worst err/tol=0.899
+verify fma positive n=65536 scalar_arr mismatches=0
+verify fma positive n=   65536 scalar_arr_muladd differs-from-fma=16209 (24.73%) worst err/tol=0.899
+verify fma mixed n=65536 batch8 mismatches=0
+verify fma mixed n=65536 dsl8   mismatches=0
+verify fma mixed    n=   65536 scalar_muladd     differs-from-fma=18620 (28.41%) worst err/tol=0.943
+verify fma mixed n=65536 scalar_arr mismatches=0
+verify fma mixed    n=   65536 scalar_arr_muladd differs-from-fma=18620 (28.41%) worst err/tol=0.943
+verify fma positive n=1048576 batch8 mismatches=0
+verify fma positive n=1048576 dsl8   mismatches=0
+verify fma positive n= 1048576 scalar_muladd     differs-from-fma=259242 (24.72%) worst err/tol=0.899
+verify fma positive n=1048576 scalar_arr mismatches=0
+verify fma positive n= 1048576 scalar_arr_muladd differs-from-fma=259242 (24.72%) worst err/tol=0.899
+verify fma mixed n=1048576 batch8 mismatches=0
+verify fma mixed n=1048576 dsl8   mismatches=0
+verify fma mixed    n= 1048576 scalar_muladd     differs-from-fma=295673 (28.20%) worst err/tol=0.970
+verify fma mixed n=1048576 scalar_arr mismatches=0
+verify fma mixed    n= 1048576 scalar_arr_muladd differs-from-fma=295673 (28.20%) worst err/tol=0.970
+verify fma tail n=32775 batch8 mismatches=0 (in the 7-element tail: 0)
+verification: OK

@@ -26,7 +26,7 @@ import simd.VecOps.*
   *   batch16  `simd.Batch.dot16` (AVX-512, dot only). Reported without any performance claim.
   *
   * Before timing, every implementation is checked against the scalar reference:
-  *   - fma: bit-identical (n a multiple of 8; the n mod 8 tail is checked separately and only reported)
+  *   - fma: bit-identical, tail included (T10: the C kernel uses fmaf for the n mod 8 tail as well)
   *   - dot: |result - exact| <= (n/16 + 5) * u * sum|a_i b_i|  (ADR-020), exact = double accumulation
   *          (a_i * b_i is exact in double). The scalar loop is checked against the classical n*u bound.
   * A failed check aborts the run (exit 1).
@@ -314,8 +314,8 @@ object Main {
     freeFloats(a); freeFloats(b); freeFloats(c); freeFloats(ref); freeFloats(out)
   }
 
-  /** The n mod 8 tail of Batch.fma (SPEC §4 known gap): count only, never aborts. */
-  private def reportFmaTail(): Unit = {
+  /** The n mod 8 tail of Batch.fma must be bit-identical too (single rounding in the tail, T10). */
+  private def verifyFmaTail(): Unit = {
     val n = 8 * 4096 + 7
     val a = alignedFloats(n); val b = alignedFloats(n); val c = alignedFloats(n)
     val ref = alignedFloats(n); val out = alignedFloats(n)
@@ -328,7 +328,8 @@ object Main {
     var badTail = 0
     i = n - 7
     while (i < n) { if (bits(out(i)) != bits(ref(i))) badTail += 1; i += 1 }
-    System.err.println(s"info fma tail n=$n batch8 mismatches=$bad (of which in the 7-element tail: $badTail) [SPEC §4 known gap, not a failure]")
+    System.err.println(s"verify fma tail n=$n batch8 mismatches=$bad (in the 7-element tail: $badTail)")
+    if (bad != 0) fail(s"fma tail n=$n batch8 mismatches=$bad")
     freeFloats(a); freeFloats(b); freeFloats(c); freeFloats(ref); freeFloats(out)
   }
 
@@ -339,7 +340,7 @@ object Main {
     val vsizes = Sizes ++ Array(21, 1003)
     for (n <- vsizes; mixed <- Seq(false, true)) verifyDot(n, mixed)
     for (n <- Sizes; mixed <- Seq(false, true)) verifyFma(n, mixed)
-    reportFmaTail()
+    verifyFmaTail()
     System.err.println("verification: OK")
 
     println("op,n,impl,ns_per_call,ns_per_elem,iters_per_sample")

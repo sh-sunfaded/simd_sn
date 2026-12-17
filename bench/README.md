@@ -21,6 +21,7 @@ bench/avx2-check.sh                                      # AVX2-only の静的�
 | `src/main/resources/scala-native/simd_bench_ref.c` | 水準 1 (スカラー参照)。自動ベクトル化版と、ベクトル化を禁止した版 (文脈用) |
 | `run.sh` | ビルド (`sbt bench/nativeLink`)、環境の記録 (`env.txt`)、複数プロセスの実行、集計 |
 | `report.py` | `run*.csv` を集計して `summary.md` / `summary.csv` を作る (中央値とばらつき) |
+| `dot_variants.c` | T10: dot の縮約方式の比較 (ビルドには含まれない単体 C。先頭のコメントにビルドコマンド) |
 | `avx2-check.py` / `avx2-check.sh` | AVX-512 命令が `simdsn_vec16f_*` 以外に無いことを objdump で確認 |
 
 sbt の `bench` プロジェクトは `build.sbt` で定義する。`nativeConfig` は root の値をそのまま共有しており、ここで上書きしない (ADR-021)。
@@ -29,7 +30,9 @@ sbt の `bench` プロジェクトは `build.sbt` で定義する。`nativeConfi
 
 - **L1 scalar (auto-vec)**: 素朴な C ループ。clang が add / fma をベクトル化する。dot は逐次和のため自動ベクトル化されない。
 - **L2 DSL (Vec8f / Vec16f)**: 演算ごとに `loadAligned` → 演算 → `free` (公開 API どおり、Vec ごとに確保と解放をする)。
-- **L3 Batch (Vec8 / Vec16)**: `simd.Batch.add` / `fma` / `dot` / `dot16`。現実装は 8 (16) レーンごとに C 関数を呼ぶ。
+- **L3 Batch (Vec8 / Vec16)**: `simd.Batch.add` / `fma` / `dot` / `dot16`。T10 以降、Vec8 の add / fma / dot は配列全体を C の 1 回の呼び出しで処理する。`dot16` (Vec16) は 16 レーンごとに C 関数を呼ぶ (T10 の対象外)。T7 時点の数値 (8 レーンごとに呼ぶ実装) は `docs/measurements/2026-12-17-devhost-t7-bench.md`。
+
+T10: `dslbreak_fma` (演算 `fma` を DSL で 1 チャンクずつ処理するときの内訳: alloc のみ / FFI 呼び出し 5 回 (alloc なし) / FFI 呼び出し 1 回) を出力する。`report.py` は 8 レーンあたりの ns で別表にする。
 
 計測前に各水準の出力を L1 の参照値と照合する (add / fma はビット一致、dot は n · u · Σ|aᵢbᵢ| の範囲)。照合に失敗すると実行は止まる。
 
