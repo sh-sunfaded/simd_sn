@@ -46,8 +46,8 @@ C/C++ ラッパーを `@extern` で呼ぶか、LLVM の自動ベクトル化に�
 
 - `-mavx2 -mfma` は **compileOptions** に置く (linkingOptions だけでは C intrinsics がコンパイルできない。duet実測 M-build)。Scala 側の .ll にも渡るので自動ベクトル化との比較も公平になる
 - `-ffp-contract=off` を C 側に付け、mul+add が勝手に fma に縮約されないようにする (duet判断6)
-- release は `releaseFull` + **LTO thin** (ADR-014)。release の compileOptions に `-DNDEBUG` を付けて C の assert は消す。契約検査はバッチ API の入口で1回だけ行う (ADR-017)
-- アライメントは C 側で確保 (ADR-006、根拠文は duetで修正済み: stackalloc は文書がアライメントを保証していない)。アロケータはサイズを32の倍数に切り上げて `aligned_alloc` する (ADR-016)
+- release は `releaseFull` + **LTO thin** (ADR-014)。release の compileOptions に `-DNDEBUG` を付けて C の assert は消す。契約検査はバッチ API の入口で1回だけ行う (ADR-017。T8 時点で未実装、§4 の既知の差を参照)
+- アライメントは C 側で確保 (ADR-006、根拠文は duetで修正済み: stackalloc は文書がアライメントを保証していない)。アロケータはサイズを alignment の倍数に切り上げて `aligned_alloc` する (ADR-016)
 
 ## 4. API仕様 (v0.1スコープ、v0.3で確定)
 
@@ -55,9 +55,11 @@ C/C++ ラッパーを `@extern` で呼ぶか、LLVM の自動ベクトル化に�
 
 | 型 | レーン数 | 命令幅 | 要件 |
 |---|---|---|---|
-| Vec4 | 4 | 128bit | AVX2ビルドで動く |
-| Vec8 | 8 | 256bit | AVX2 + FMA (既定エントリ) |
-| Vec16 | 16 | 512bit | AVX-512必須。オプトイン、性能主張なし (duet判断2) |
+| Vec4f | 4 | 128bit | AVX2ビルドで動く |
+| Vec8f | 8 | 256bit | AVX2 + FMA (既定エントリ) |
+| Vec16f | 16 | 512bit | AVX-512必須。オプトイン、性能主張なし (duet判断2) |
+
+(型名は `src/main/scala/simd/Vec.scala` の opaque type。`f` は Float32 レーンを示す。以下の表記は Vec8f 等を指す)
 
 Vec はアライン済みバッファ (32B/64B整列) への参照として表現する。C wrapper との受け渡しはすべてポインタ。
 
@@ -69,10 +71,20 @@ Vec はアライン済みバッファ (32B/64B整列) への参照として表�
 | loadAligned(p) | 32B整列必須 (Vec16は64B)。契約違反はデバッグ時のみ検出 |
 | store(p) / storeAligned(p) | 同上 |
 | fill(x) | 全レーンブロードキャスト |
+| alloc(using Zone) / free | 整列確保 (C 側 aligned_alloc) と解放。Zone は解放を管理しないため、使い終えた Vec は `free` を呼ぶ (ADR-016) |
+| apply(f0, …) / lane(i) / ptr | 要素指定の生成 / レーン読み出し / 生ポインタ取得 (実装で追加。v0.1 の補足) |
 | add / sub / mul | 要素ごと |
 | fma(b, c) | a*b+c、単丸め (ADR-015) |
 | dot(b) | 固定の縮約木による総和を Float で返す (ADR-013) |
-| バッチAPI | 配列単位のカーネル (dotなど縮約・依存の強い処理が主役)。端数はバッチ内で処理する |
+| バッチAPI | `Batch.dot(a, b, n)` / `Batch.dot16(a, b, n)` (AVX-512) / `Batch.add(a, b, dst, n)` / `Batch.fma(a, b, c, dst, n)`。入力は `Ptr[Float]`。dot / add / fma は 32B、dot16 は 64B の整列が必要 (非整列は SIGSEGV)。端数はスカラーで処理する。バッチの sub / mul は v0.1 では未提供 |
+
+実装との既知の差 (T8 時点。コードは変更していない。修正の要否は別途判断):
+
+- バッチ入口の整列検査 (ADR-017) は未実装。`Batch` に整列違反を渡すと、NDEBUG でも整列ロードで SIGSEGV になる。
+- `Batch.fma` の端数 (n mod 8) は `Math.fma` を double 経由で使うため二重丸めになり、まれに `fmaf` (ADR-015) と 1 ulp 違う。再現例: a=0x1.3508aap+0, b=0x1.2cb1fap+0, c=0x1.9cdf8cp+8 で、Batch は 0x43cf2544、Vec8f.fma は 0x43cf2545。
+- `Batch.dot` は Vec8f.dot を 8 要素ごとに逐次加算する縮約順で、ADR-013 の固定木とは別。同じ n でも Vec8f の結果と一致するとは限らない。
+- 任意長の整列バッファを確保する公開 API はない。テスト・ベンチ・使い方サンプルは `simd.gen.common.functions.simdsn_alloc_aligned` を直接使う。
+- clang は CI で版を固定していない (ADR-020 の要件未達)。sbt・Scala Native・sn-bindgen のプラグインは `project/` で固定済み。
 
 セマンティクス (v0.3で確定):
 
@@ -86,14 +98,15 @@ Vec はアライン済みバッファ (32B/64B整列) への参照として表�
 ## 5. ファイル構成
 
 ```
-build.sbt / project/               sbt設定 (compileOptions: -mavx2 -mfma -ffp-contract=off (-DNDEBUGはrelease), LTO thin)
-src/main/scala/simd/               Vec.scala, VecOps.scala, package.scala
+build.sbt / project/               sbt設定 (compileOptions: -mavx2 -mfma -ffp-contract=off -DNDEBUG、releaseFull 固定、LTO thin)
+src/main/scala/simd/               Vec.scala, VecOps.scala, Batch.scala, package.scala
 src/main/scala/simd/gen/           sn-bindgen 生成バインディング
-src/main/resources/c/simd/          common.h/.c, avx2.c, avx512.c
-src/test/scala/simd/               単体テスト (+ C側テストハーネス)
+src/main/resources/scala-native/simd/  C wrapper (common / sse / avx2 / avx512 の .h/.c)
+src/test/scala/simd/               単体テスト (VecSpec, BatchSpec, BindingsSpec)
+src/test/resources/c/simd/         C 側テストハーネス
 bench/                             ベンチマーク
 docs/                              ADR・duet検証・テスト戦略・ベンチ計画・リリース手順・調査資料
-.github/workflows/ci.yml           CI (sbt test, ツールチェーンversion固定)
+.github/workflows/ci.yml           CI (sbt test。JDK 17。sbt・Scala Native・sn-bindgen のプラグインは project/ で固定、clang は未固定)
 ```
 
 ## 6. 命令セット・ディスパッチ・ライセンス
