@@ -28,14 +28,78 @@ Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブ�
 
 当面は source dependency (GitHub からの取得)。Maven publish は v0.2以降。
 
-```scala
-import simd_sn.*
+Vec8f の一連 (alloc → 演算 → store → free) と Batch の例。どちらも devhost (2026-12-17) で `sbt "Compile / run"` により実行して確認。
 
-val a = Vec8(1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f)
-val b = Vec8.fill(2f)
-val c = a.add(b).mul(a)   // 要素ごとの演算。書いた順に展開・ビット一致
-val d = a.dot(b)          // 固定の縮約木による dot product (仕様で順序を定義)
+```scala
+import scala.scalanative.unsafe.*
+import scala.scalanative.unsigned.*
+import simd.*
+import simd.VecOps.*
+
+object ReadmeSample {
+
+  /* Vec8f: alloc (Zone が必要) → 演算 → store → free */
+  def vecDemo(): Unit = Zone {
+    val x = Vec8f(1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f)
+    val y = Vec8f.fill(2f)
+    val s = x + y           // 新しい Vec を確保する
+    val z = s.fma(x, y)     // s * x + y (単丸め)
+    val d = z.dot(x)        // 固定の縮約木による総和 (Float)
+    val out = alloc[Float](8)
+    z.store(out)            // 非整列でも書ける
+    println(s"lanes: ${(0 until 8).map(i => out(i)).mkString(", ")}")
+    println(s"dot: $d")
+    s.free; z.free; x.free; y.free
+  }
+
+  /* Batch: 入力は 32 バイト整列が必要 (違反は SIGSEGV)。
+     公開の整列バッファ確保 API はないため、gen の関数を直接使う。 */
+  def alignedFloats(n: Int): Ptr[Float] = {
+    val bytes = (n * 4).toUSize.asInstanceOf[simd.gen.common.aliases.size_t]
+    val align = 32.toUSize.asInstanceOf[simd.gen.common.aliases.size_t]
+    simd.gen.common.functions.simdsn_alloc_aligned(bytes, align).asInstanceOf[Ptr[Float]]
+  }
+
+  def freeFloats(p: Ptr[Float]): Unit =
+    simd.gen.common.functions.simdsn_free_aligned(p.asInstanceOf[Ptr[Byte]])
+
+  def batchDemo(): Unit = {
+    val n = 21              // 8 の倍数でなくてよい (端数はバッチ内で処理)
+    val a = alignedFloats(n)
+    val b = alignedFloats(n)
+    val c = alignedFloats(n)
+    val out = alignedFloats(n)
+    for i <- 0 until n do { a(i) = i.toFloat; b(i) = 1f; c(i) = 0.5f }
+    println(s"dot: ${Batch.dot(a, b, n)}")
+    Batch.add(a, b, out, n)
+    println(s"add[20]: ${out(20)}")
+    Batch.fma(a, b, c, out, n)
+    println(s"fma[20]: ${out(20)}")
+    freeFloats(a); freeFloats(b); freeFloats(c); freeFloats(out)
+  }
+
+  def main(args: Array[String]): Unit = {
+    vecDemo()
+    batchDemo()
+  }
+}
 ```
+
+出力:
+
+```
+lanes: 5.0, 10.0, 17.0, 26.0, 37.0, 50.0, 65.0, 82.0
+dot: 1776.0
+dot: 210.0
+add[20]: 21.0
+fma[20]: 20.5
+```
+
+注意:
+
+- `Vec8f.alloc` は C ヒープに確保する。`Zone` は解放を管理しないので、使い終えた Vec (中間結果の `x + y` も含む) は必ず `free` する。
+- Batch の入力と出力は 32 バイト整列が必要 (`Batch.dot16` は 64 バイト)。非整列を渡すと整列ロード命令で SIGSEGV になる (NDEBUG でも同じ)。
+- 既知の差 (SPEC §4): `Batch.fma` の端数 (n mod 8) は、まれに `Vec8f.fma` と 1 ulp 違う結果になる。`Batch.dot` の縮約順は 8 要素ごとの `Vec8f.dot` の逐次和で、ADR-013 の固定木とは別。Batch と DSL の結果が一致するとは限らない。
 
 ## 明示SIMDと自動ベクトル化の棲み分け (devhost 実測, T7)
 
@@ -44,13 +108,13 @@ devhost (AMD Ryzen AI 7 350) での実測。値は ns/要素 の中央値。L1 �
 
 | 演算 | 指針 | 実測 |
 |---|---|---|
-| 要素ごとの add / fma | 自動ベクトル化に任せる。バッチ・DSL は使わない | n=1024: L1 は 0.034 / 0.047 ns。バッチは 3.4 / 3.1 倍遅く、DSL は 100 倍以上遅い |
-| dot (縮約) | `Batch.dot` を使う | n=1024〜1M で L1 の約 2 倍速い (2.08x〜1.93x) |
-| 1 チャンク (8 要素) | バッチを使う | バッチは L1 より 1.4〜1.7 倍速い |
-| 演算ごとの DSL (`Vec8f` の `+` 等) | 性能目的には使わない | add で L1 の約 1/100、dot で約 1/5 |
+| 要素ごとの add / fma | 自動ベクトル化に任せる。バッチ・DSL は使わない (n=8 を除く) | n=64〜65536 で L1 より遅い。バッチは 1.7〜3.4 倍遅い (n=1024 では 0.034 / 0.047 ns の L1 に対し 3.4 / 3.1 倍)。DSL は n=1024 で L1 の約 1/100 |
+| dot (縮約) | `Batch.dot` を使う | n=64〜1M で L1 の 1.75〜2.3 倍速い (n=1024〜1M では 2.08〜1.93 倍) |
+| 1 チャンク (n=8) | バッチを使う | バッチは L1 より 1.35〜1.71 倍速い (add 1.71 / fma 1.35 / dot 1.47) |
+| 演算ごとの DSL (`Vec8f` の `+` 等) | 性能目的には使わない | add は n=1024 で L1 の約 1/100、dot は約 1/5 |
 
 - 素朴な C ループは clang が add / fma をベクトル化する (ベンチの L1)。Scala 側の素朴ループの自動ベクトル化は未計測。
-- DSL の遅さは演算の種類より Vec の確保・解放の回数で決まる。
+- DSL の遅さは主に演算ごとの Vec の確保・解放によると推定する (切り分けの測定は未実施)。
 - Vec16 (AVX-512) は性能主張なし (ADR-002)。devhost の数値は記録に残すが、一般化しない。
 - 旧記述の「要素ごとの演算は差がほぼない」「dot はスカラの 17 倍」は devhost では再現しなかった (dot は約 2 倍)。17 倍は duet (Xeon) の値。
 
@@ -64,11 +128,12 @@ devhost (AMD Ryzen AI 7 350) での実測。値は ns/要素 の中央値。L1 �
 ## プロジェクト構成
 
 ```
-build.sbt / project/               sbt設定 (compileOptions/LTO thin/-DNDEBUGはrelease)
-src/main/scala/simd/               DSL (Vec.scala, VecOps.scala, package.scala)
+build.sbt / project/               sbt設定 (-mavx2 -mfma -ffp-contract=off -DNDEBUG、releaseFull、LTO thin)
+src/main/scala/simd/               DSL (Vec.scala, VecOps.scala, Batch.scala, package.scala)
 src/main/scala/simd/gen/           sn-bindgen 生成バインディング
-src/main/resources/c/simd/          C wrapper (common.h/.c, avx2.c, avx512.c)
-src/test/scala/simd/               テスト
+src/main/resources/scala-native/simd/  C wrapper (common / sse / avx2 / avx512 の .h/.c)
+src/test/scala/simd/               テスト (VecSpec, BatchSpec, BindingsSpec)
+src/test/resources/c/simd/         C 側テストハーネス
 bench/                             ベンチマーク
 docs/                              ADR・duet検証・各種手順・調査資料
 .github/workflows/ci.yml           CI (sbt test)
