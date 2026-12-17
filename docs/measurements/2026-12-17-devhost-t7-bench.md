@@ -1,5 +1,7 @@
 # simd_sn T7 devhost 実測: 3水準比較 (2026-12-17)
 
+> **注 (T10)**: この記録は T7 時点の実装 (`Batch` が 8 レーンごとに C 関数を呼ぶ) の数値。T10 で `Batch` は配列全体を C の 1 回の呼び出しで処理するようになり、add / fma は L1 と同じ速度、dot は 2〜3 倍速くなった。現在の数値と前後比較は [2026-12-18-devhost-t10-opt.md](2026-12-18-devhost-t10-opt.md)。
+
 ベンチ: [bench/](../../bench/) (`bench/run.sh`)。生データと集計: [bench/results/2026-12-17-devhost/](../../bench/results/2026-12-17-devhost/)。
 AVX2-only 確認は別記録: [2026-12-17-devhost-avx2-only.md](2026-12-17-devhost-avx2-only.md)。
 

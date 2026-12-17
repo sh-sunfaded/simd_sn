@@ -146,7 +146,7 @@ Runs: 5 (each run = one process, all levels). Values: median over runs of the pe
 
 ### fma through the DSL: ns per 8-lane chunk
 
-| n | DSL (alloc + 5 FFI + free) | alloc/free only (4 Vec) | 5 FFI calls, no alloc | 1 FFI call (fma on arrays) | Batch.fma (T7 per-chunk) |
+| n | DSL (alloc + 5 FFI + free) | alloc/free only (4 Vec) | 5 FFI calls, no alloc | 1 FFI call (fma on arrays) | Batch.fma (per 8 lanes) |
 |---:|---:|---:|---:|---:|---:|
 | 8 | 41.37 | 17.50 | 4.92 | 1.14 | 1.59 |
 | 64 | 42.38 | 18.44 | 4.74 | 0.98 | 0.47 |

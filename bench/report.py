@@ -142,7 +142,7 @@ def main():
                     rows[(n, lv)] = agg[("fma", n, lv)][0] * 8
         cols = [("dsl8", "DSL (alloc + 5 FFI + free)"), ("alloc_only", "alloc/free only (4 Vec)"),
                 ("noalloc5", "5 FFI calls, no alloc"), ("ffi1", "1 FFI call (fma on arrays)"),
-                ("batch8", "Batch.fma (T7 per-chunk)")]
+                ("batch8", "Batch.fma (per 8 lanes)")]
         print("### fma through the DSL: ns per 8-lane chunk\n")
         print("| n | " + " | ".join(label for _, label in cols) + " |")
         print("|---:|" + "---:|" * len(cols))

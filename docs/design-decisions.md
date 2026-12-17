@@ -36,6 +36,7 @@ ADR-002/003/006 の根拠文を修正し、ADR-012〜021 を追加した。
 - 根拠: duet実測 M-FFI/M-dot (dot は AVX2 バッチがスカラの17倍、単純fmaは自動ベクトル化と同等)、Halli arXiv:1412.6765、dyu/ffi-overhead
 - 影響: bench で演算ごとの表を取り README に反映
 - 追記 (T8、devhost 実測): 上の duet 値 (dot 17 倍、fma は自動ベクトル化と同等) は devhost では再現しなかった。実測では dot はスカラー比で約 2 倍、単純 fma はバッチが L1 より 1.7〜3.4 倍遅い (n=64〜65536)。決定 (指針を実測表で示す) は変更しない。出典: docs/measurements/2026-12-17-devhost-t7-bench.md
+- 追記 (T10): バッチAPIを配列単位の C 1 回呼び出しにした結果、add / fma は C の自動ベクトル化と同じ速度 (0.99〜1.08 倍、n ≥ 64) になり、dot は C の逐次和の 2.5〜5.8 倍になった。上の T8 追記 (fma はバッチが L1 より遅い) は T7 時点 (8 レーンごとに C を呼ぶ実装) の話で、T10 で解消した。決定は変更しない。出典: docs/measurements/2026-12-18-devhost-t10-opt.md
 
 ## ADR-008: 2b (NIR拡張) は v0.1〜v0.3 では拡張ポイントのみ
 - 根拠: Shabalin 博士論文 + Scala Native contrib ドキュメント (NIR = LLVM asm サブセット)。duet判断1: Panama/WASM-SIMD の事例は「明示SIMD型をコンパイラが知る」ことの価値を示す
@@ -53,8 +54,10 @@ ADR-002/003/006 の根拠文を修正し、ADR-012〜021 を追加した。
 - 決定: 同じVec幅・同じnならビット一致。v0.1では幅ごとに固定 (Vec8とVec16で結果が異なりうることを仕様に明記)。「書いた順」の保証は要素演算にのみ適用
 - 根拠: duet判断6、arXiv:2609.25624・2609.11356・2611.10334・2612.11575
 - 影響: テストの判定基準 (ADR-020) と整合
+- 追記 (T10): `Batch.dot` の C カーネル (`simdsn_batch8_dot`) は、8 要素ごとに `Vec8f.dot` と同じ hadd の木で縮約し、チャンクの結果を index 順に Float の累算器へ加算して、端数をスカラーで足す。T7 の実装 (チャンクごとに `Vec8f.dot` を呼ぶ) とビット一致するので、この ADR の決定は変えない (「n 全体で固定の木」ではなく「8 要素ごとの木 + 逐次加算」であることは SPEC §4 の既知の差のまま)。4 チャンクを展開しても加算の順序は同じ。縮約をベクトル累算に変えれば n ≤ 32768 で約 3.4 倍の余地があるが、木とビット結果が変わるため採用していない (docs/measurements/2026-12-18-devhost-t10-opt.md、bench/dot_variants.c)
 
 ## ADR-014 (v0.3): release は LTO thin を有効化
+- 追記 (T10、devhost 実測): 「`@extern` 呼び出しを C 側までインライン化する」は現構成では成り立っていない。バイナリでは `call simdsn_vec8f_fma` などが残る。C 側の関数には `target-features=+avx2,+fma,...` が付くが、Scala Native が生成する IR には付かず、LLVM は callee の target-features を満たさない呼び出し側へインライン化しない (最小再現: 呼び出し側に `-mavx2 -mfma` を付けると 0 回、付けないと呼び出しが残る)。決定 (LTO thin) は変えない。性能は配列単位のバッチAPI (ADR-007) で確保する。出典: docs/measurements/2026-12-18-devhost-t10-opt.md
 - 決定: nativeConfig で Mode.releaseFull + LTO.thin。演算ごとの `@extern` 呼び出しを C 側までインライン化するため。性能の主役は依然バッチAPI
 - 根拠: Scala Native LTO 文書 (lto=none は境界を越えてインライン化しない)、duet実測 M-FFI の -flto 版 (差が1.2〜1.5倍に縮小)
 - 影響: build.sbt に反映済み
@@ -63,6 +66,7 @@ ADR-002/003/006 の根拠文を修正し、ADR-012〜021 を追加した。
 - 決定: fma と mul+add は結果が異なりうる (duet実測: 2.64% で相違)。仕様として「fma=1回丸め、mul/add=各丸め」を明記し、C wrapper は `-ffp-contract=off` でコンパイルする
 - 根拠: duet実測 M-bitexact
 - 影響: テスト参照実装も fmaf 明示 + -ffp-contract=off
+- 追記 (T10): `Batch.fma` の端数 (n mod 8) も `fmaf` (C) で単丸めにした。T8 時点では `Math.fma` を double 経由で使うため二重丸めで、`Vec8f.fma` と 1 ulp 違うことがあった。T10 後は全要素でビット一致する (BatchSpec に回帰テスト)
 
 ## ADR-016 (v0.3): アロケータはサイズを alignment の倍数に切り上げて aligned_alloc
 - 根拠: C11 aligned_alloc の「size は alignment の倍数」規則は DR 460/C17 で緩和されたが、古い環境では NULL を返しうる (glibc bug 20137)
