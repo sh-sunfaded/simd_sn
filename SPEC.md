@@ -5,7 +5,7 @@ Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブ�
 
 - repo: https://github.com/sh-sunfaded/simd_sn
 - 作成日: 2026-12-17 / v0.2更新日: 2026-12-17 / v0.3更新日: 2026-12-17
-- ステータス: 設計確定済み (v0.3 で duet検証の未決14件をすべて決定)。実装は T2〜T4 完了 (9a602aa/68a7c18/23fce41)、T5以降が未着手
+- ステータス: 設計確定済み (v0.3 で duet検証の未決14件をすべて決定)。実装は T2〜T5 完了 (9a602aa/68a7c18/23fce41/ffb904c。T5はレビュー指摘2件ありT6で修正)、T6以降が未着手
 - 後続採用先: Fluorite (ai-terminal-mcp プロジェクト) への採用を予定
 
 v0.3の変更点: docs/duet/2026-12-17-spec-v0.2-duet.md の検証結果を反映した。
@@ -99,7 +99,7 @@ docs/                              ADR・duet検証・テスト戦略・ベン�
 ## 6. 命令セット・ディスパッチ・ライセンス
 
 - v0.1〜v0.3: AVX2 + FMA が必須要件。AVX2非対応CPUでは不正命令で落ちる (SIGILL) ことは README に明記する。起動時チェックは行わない (ADR-019)
-- AVX-512 (Vec16) はオプトイン・性能主張なし。duetで判明したとおり、AVX-512 downclocking の根拠は Intel 限定で、Zen 5 には固定のクロック低下がない (ADR-002/003 根拠文を修正済み)
+- AVX-512 (Vec16) はオプトイン・性能主張なし。duetで判明したとおり、AVX-512 downclocking の根拠は Intel 限定で、Zen 5 には固定のクロック低下がない (ADR-002/003 根拠文を修正済み)。実装上のopt-inはグローバルflagsではなく `avx512.c` の各関数への `target("avx512f,avx512vl")` attribute で行う (グローバルflagsは `-mavx2 -mfma` のみ。T6で修正)
 - runtime dispatch (cpuid切替) は v0.2以降。ただし C 側はターゲットごとの関数群という構造にしておき、後で差し込めるようにする
 - ARM NEON はスコープ外 (ADR-009)
 - ライセンス: LGPL-3.0-only (ADR-004)
@@ -130,8 +130,8 @@ docs/                              ADR・duet検証・テスト戦略・ベン�
 | T2 | C wrapperコア (avx2.c + common.c allocator + C側テスト)。着手前に sn-bindgen Limitations を読む (duet未決14)。冒頭で devhost 実測 (duet未決12) | 完了 (9a602aa。実測は docs/measurements/2026-12-17-devhost-pre-t2.md) |
 | T3 | sn-bindgen統合 (Manualモード、生成コードをチェックイン) + munit検証テスト | 完了 (68a7c18) |
 | T4 | Scala DSL Vec8 (opaque type + extension + inline → @extern、ポインタABI) | 完了 (23fce41)。レビュー指摘: alloc はCヒープなのに free 無し → T5で修正 |
-| T5 | Vec4/Vec16 + load/loadAligned/store系 + バッチAPI + **T4指摘の修正**: (a) Vec8f に `free` extension を追加 (alloc は Cヒープ `simdsn_alloc_aligned` なので解放経路が必須。`alloc` の doc「current Zone」表記も実態に合わせて修正)。(b) Vec16 は AVX-512 opt-in・性能主張なし (ADR-002。devhost実測で256bitデータパス確認済み) | 未着手 |
-| T6 | アライメント契約の実装と検証 (32B/64B、アロケータの切り上げ) | 未着手 |
+| T5 | Vec4/Vec16 + load/loadAligned/store系 + バッチAPI。Vec16 は AVX-512 opt-in・性能主張なし (ADR-002。devhost実測で256bitデータパス確認済み) | 完了 (ffb904c)。レビュー指摘2件: (a) free extension 未実装、(b) -mavx512f/-mavx512vl がグローバルflagsに入りAVX-512VL必須化 → ともにT6で修正 |
+| T6 | アライメント契約の実装と検証 (32B/64B、アロケータの切り上げ) + **T5指摘の修正2件**: (a) `avx512.c` の全関数に `__attribute__((target("avx512f,avx512vl")))` を付け、build.sbt のグローバル compileOptions/linkingOptions から `-mavx512f -mavx512vl` を除去 (`-mavx2 -mfma` のみ残す。SPEC §6: AVX2+FMAが必須、Vec16はopt-in)。(b) Vec4f/Vec8f/Vec16f に `free` extension を追加し `simdsn_free_aligned` を呼ぶ (alloc はCヒープのため解放経路が必須)。あわせて両修正のmunitテスト (free後の再allocが動くこと、バイナリがAVX2のみで動くことの確認はT7実測で) | 未着手 |
 | T7 | ベンチマーク3水準比較 (bench/、比較条件はADR-021) | 未着手 |
 | T8 | ドキュメント整備 (README指針をdevhost実測表で確定) | 未着手 |
 | T9 | リリース準備 (CHANGELOG, タグ, Release) | 未着手 |
