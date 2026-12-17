@@ -133,7 +133,7 @@ docs/                              ADR・duet検証・テスト戦略・ベン�
 | T5 | Vec4/Vec16 + load/loadAligned/store系 + バッチAPI。Vec16 は AVX-512 opt-in・性能主張なし (ADR-002。devhost実測で256bitデータパス確認済み) | 完了 (ffb904c)。レビュー指摘2件: (a) free extension 未実装、(b) -mavx512f/-mavx512vl がグローバルflagsに入りAVX-512VL必須化 → ともにT6で修正 |
 | T6 | アライメント契約 + T5指摘の修正2件 (avx512 target attribute化・グローバルflagsからのAVX-512除去、Vecへfree追加) | 完了 (37ead5f) |
 | T7 | ベンチマーク3水準比較 (bench/)。水準: (1) スカラー参照 (-O3、自動ベクトル化あり) (2) per-Vec DSL呼び出し (2a構成) (3) バッチAPI。比較条件はADR-021どおり両側同じcompileOptions/LTO/ツールチェーン。devhost (Ryzen AI 7 350) で実測し、演算ごと×nごとの表を作成。結果は README の指針節へ反映し、AVX-512 (Vec16) は性能主張なし (256bitデータパス実測済み、docs/measurements/2026-12-17-devhost-pre-t2.md)。あわせてT6で残した「バイナリがAVX2のみで動くこと」の確認 (AVX-512命令を含まないことのobjdump確認を含む) もここで実施 | 完了 (394e192〜fca13dc)。結果は docs/measurements/2026-12-17-devhost-t7-bench.md、AVX2-only 確認は docs/measurements/2026-12-17-devhost-avx2-only.md。M2 合格基準は dot のみ達成、add / fma のバッチは自動ベクトル化に届かず (同文書の判定) |
-| T8 | ドキュメント整備 (README指針をdevhost実測表で確定) | 未着手 |
+| T8 | ドキュメント整備: README が T7 実測表 (docs/measurements/2026-12-17-devhost-t7-bench.md) と一致しているか検証し、SPEC §4 の API 表と実装 (Vec.scala/VecOps.scala/Batch.scala) の対応を取る。使い方サンプル (alloc→演算→store→free の一連、Batch.dot の使い方) を README に追加。AVX2非対応CPUはSIGILLの旨、ライセンス (LGPL-3.0-only)、貢献方法 (CONTRIBUTING) の記載漏れを点検。docs/ 内の記録 (ADR・実測・duet) との齟齬がないか確認 | 未着手 |
 | T9 | リリース準備 (CHANGELOG, タグ, Release) | 未着手 |
 
 ## 11. リスク
