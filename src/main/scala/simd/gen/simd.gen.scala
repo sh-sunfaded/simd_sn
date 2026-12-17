@@ -13,6 +13,21 @@ private[gen] object extern_functions:
   /**
    * [bindgen] header: /home/user/IdeaProjects/simd_sn/src/main/resources/scala-native/simd/avx2.h
   */
+  def simdsn_batch8_add(a : Ptr[Float], b : Ptr[Float], dst : Ptr[Float], n : CInt): Unit = extern
+
+  /**
+   * [bindgen] header: /home/user/IdeaProjects/simd_sn/src/main/resources/scala-native/simd/avx2.h
+  */
+  def simdsn_batch8_dot(a : Ptr[Float], b : Ptr[Float], n : CInt): Float = extern
+
+  /**
+   * [bindgen] header: /home/user/IdeaProjects/simd_sn/src/main/resources/scala-native/simd/avx2.h
+  */
+  def simdsn_batch8_fma(a : Ptr[Float], b : Ptr[Float], c : Ptr[Float], dst : Ptr[Float], n : CInt): Unit = extern
+
+  /**
+   * [bindgen] header: /home/user/IdeaProjects/simd_sn/src/main/resources/scala-native/simd/avx2.h
+  */
   def simdsn_vec8f_add(a : Ptr[Float], b : Ptr[Float], dst : Ptr[Float]): Unit = extern
 
   /**
@@ -66,6 +81,9 @@ object functions:
 
 
 object all:
+  export _root_.simd.gen.functions.simdsn_batch8_add
+  export _root_.simd.gen.functions.simdsn_batch8_dot
+  export _root_.simd.gen.functions.simdsn_batch8_fma
   export _root_.simd.gen.functions.simdsn_vec8f_add
   export _root_.simd.gen.functions.simdsn_vec8f_dot
   export _root_.simd.gen.functions.simdsn_vec8f_fill

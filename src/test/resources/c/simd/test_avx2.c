@@ -9,6 +9,14 @@
 #include <assert.h>
 #include <math.h>
 #include <float.h>
+#if defined(__has_feature)
+#  if __has_feature(address_sanitizer)
+/* Declared here so that no compiler-rt include path is needed. */
+void __asan_poison_memory_region(void const volatile *addr, size_t size);
+void __asan_unpoison_memory_region(void const volatile *addr, size_t size);
+#    define SIMDSN_ASAN 1
+#  endif
+#endif
 #include "../../../../main/resources/scala-native/simd/common.h"
 #include "../../../../main/resources/scala-native/simd/avx2.h"
 
@@ -182,6 +190,74 @@ static void test_dot(void) {
     printf("test_dot OK\n");
 }
 
+/* ---- T10 batch kernels ---- */
+
+/* Buffer of exactly n floats, 32-byte aligned.  The allocator rounds the size
+   up, so under ASan the bytes after element n-1 are poisoned by hand to make
+   an over-read in the tail visible. */
+static float *batch_alloc(size_t n) {
+    float *p = simdsn_alloc_aligned(n * sizeof(float), 32);
+#ifdef SIMDSN_ASAN
+    size_t used = n * sizeof(float);
+    size_t cap  = (used + 31) & ~(size_t)31;
+    if (cap == 0) cap = 32;
+    if (cap > used) __asan_poison_memory_region((char *)p + used, cap - used);
+#endif
+    return p;
+}
+
+static void batch_free(float *p, size_t n) {
+#ifdef SIMDSN_ASAN
+    size_t used = n * sizeof(float);
+    size_t cap  = (used + 31) & ~(size_t)31;
+    if (cap == 0) cap = 32;
+    if (cap > used) __asan_unpoison_memory_region((char *)p + used, cap - used);
+#endif
+    (void)n;
+    simdsn_free_aligned(p);
+}
+
+static void fill_mixed(float *p, size_t n, uint64_t seed, float scale) {
+    uint64_t s = seed;
+    for (size_t i = 0; i < n; ++i) {
+        s = s * 6364136223846793005ULL + 1442695040888963407ULL;
+        p[i] = ((float)(int32_t)(s >> 40) / 16777216.0f * 2.0f - 1.0f) * scale;
+    }
+}
+
+static void test_batch(void) {
+    static const int sizes[] = {0, 1, 7, 8, 9, 15, 16, 31, 32, 33, 63, 64, 65, 100, 1000, 1003, 4096};
+    for (size_t k = 0; k < sizeof(sizes) / sizeof(sizes[0]); ++k) {
+        int n = sizes[k];
+        float *a = batch_alloc(n), *b = batch_alloc(n), *c = batch_alloc(n), *d = batch_alloc(n);
+        fill_mixed(a, n, 1 + n, 100.0f);
+        fill_mixed(b, n, 7 + n, 1.0f);
+        fill_mixed(c, n, 17 + n, 10.0f);
+
+        /* add: bit-exact */
+        simdsn_batch8_add(a, b, d, n);
+        for (int i = 0; i < n; ++i) assert(d[i] == ref_add(a[i], b[i]));
+
+        /* fma: bit-exact against fmaf in every element, tail included */
+        simdsn_batch8_fma(a, b, c, d, n);
+        for (int i = 0; i < n; ++i) assert(d[i] == ref_fma(a[i], b[i], c[i]));
+
+        /* dot: bit-identical to the per-chunk loop (ADR-013), within the ADR-020 bound */
+        float ref = 0.0f;
+        int i = 0;
+        for (; i + 8 <= n; i += 8) ref += simdsn_vec8f_dot(a + i, b + i);
+        for (; i < n; ++i) ref += a[i] * b[i];
+        float got = simdsn_batch8_dot(a, b, n);
+        assert(memcmp(&got, &ref, sizeof got) == 0);
+        double sumabs = 0.0, exact = 0.0;
+        for (int j = 0; j < n; ++j) { double p = (double)a[j] * (double)b[j]; exact += p; sumabs += fabs(p); }
+        assert(fabs((double)got - exact) <= ((double)n / 16.0 + 5.0) * ldexp(1.0, -24) * sumabs);
+
+        batch_free(a, n); batch_free(b, n); batch_free(c, n); batch_free(d, n);
+    }
+    printf("test_batch OK\n");
+}
+
 int main(void) {
     printf("=== simd_sn C test harness (avx2) ===\n");
     test_fill();
@@ -192,6 +268,7 @@ int main(void) {
     test_mul();
     test_fma();
     test_dot();
+    test_batch();
     printf("=== all tests passed ===\n");
     return 0;
 }
