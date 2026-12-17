@@ -1,5 +1,7 @@
 # simd_sn 利用側ベンチ (consumer bench): devhost 実測 (2026-12-18 記録、計測は 2026-12-17)
 
+> **注 (T10)**: この記録は T10 前の `Batch` (8 レーンごとに C を呼ぶ実装) の数値。T10 後の `Batch` との前後比較は [2026-12-18-devhost-t10-opt.md](2026-12-18-devhost-t10-opt.md)。「`Batch.fma` の端数の不一致は 0 件」は、T10 で端数が単丸めになったため保証になった。
+
 simd_sn を **source dependency として取り込む別アプリ**で、実利用に近い形の性能を測った。
 アプリ: [examples/consumer-bench/](../../examples/consumer-bench/) (`examples/consumer-bench/run.sh`)。
 生データと集計: [examples/consumer-bench/results/2026-12-17-devhost/](../../examples/consumer-bench/results/2026-12-17-devhost/)。

@@ -21,6 +21,7 @@ from collections import defaultdict
 
 FLOPS = {"add": 1, "fma": 2, "dot": 2}
 OPS = ["add", "fma", "dot"]
+BREAKDOWN_OP = "dslbreak_fma"
 LEVEL_ORDER = ["scalar_novec", "scalar", "dsl8", "batch8", "dsl16", "batch16"]
 LABEL = {
     "scalar_novec": "scalar, no vec",
@@ -34,13 +35,18 @@ LABEL = {
 
 def load(results_dir):
     values = defaultdict(list)  # (op, n, level) -> [ns/elem per run]
+    breakdown = defaultdict(list)  # (BREAKDOWN_OP, n, level) -> [ns/chunk per run]
     runs = sorted(glob.glob(os.path.join(results_dir, "run*.csv")))
     for path in runs:
         with open(path, newline="") as f:
             for row in csv.DictReader(f):
                 key = (row["op"], int(row["n"]), row["level"])
-                values[key].append(float(row["ns_per_elem"]))
-    return values, len(runs)
+                if row["op"] == BREAKDOWN_OP:
+                    # T10 breakdown: kept as ns per 8-lane chunk (ns_per_elem * 8)
+                    breakdown[key].append(float(row["ns_per_elem"]) * 8)
+                else:
+                    values[key].append(float(row["ns_per_elem"]))
+    return values, len(runs), breakdown
 
 
 def aggregate(values):
@@ -87,7 +93,7 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     results_dir = sys.argv[1]
-    values, nruns = load(results_dir)
+    values, nruns, breakdown = load(results_dir)
     if nruns == 0:
         sys.exit(f"no run*.csv in {results_dir}")
     agg = aggregate(values)
@@ -123,6 +129,25 @@ def main():
         print()
         print(f"### {op}: run-to-run spread (max-min)/median\n")
         print(table(agg, op, spread_cell))
+        print()
+
+    if breakdown:
+        # fma through the DSL, per 8-lane chunk (ns). dsl8 / batch8 come from the fma op (ns/elem * 8).
+        rows = {}
+        for (op, n, lv), v in breakdown.items():
+            rows[(n, lv)] = statistics.median(v)
+        for n in sorted({n for (n, _) in rows}):
+            for lv in ("dsl8", "batch8"):
+                if ("fma", n, lv) in agg:
+                    rows[(n, lv)] = agg[("fma", n, lv)][0] * 8
+        cols = [("dsl8", "DSL (alloc + 5 FFI + free)"), ("alloc_only", "alloc/free only (4 Vec)"),
+                ("noalloc5", "5 FFI calls, no alloc"), ("ffi1", "1 FFI call (fma on arrays)"),
+                ("batch8", "Batch.fma (per 8 lanes)")]
+        print("### fma through the DSL: ns per 8-lane chunk\n")
+        print("| n | " + " | ".join(label for _, label in cols) + " |")
+        print("|---:|" + "---:|" * len(cols))
+        for n in sorted({n for (n, _) in rows}):
+            print(f"| {n} | " + " | ".join(f"{rows[(n, c)]:.2f}" if (n, c) in rows else "n/a" for c, _ in cols) + " |")
         print()
 
 

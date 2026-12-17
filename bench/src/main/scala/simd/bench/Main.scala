@@ -266,6 +266,49 @@ object Main {
   )
 
   // ------------------------------------------------------------------
+  // T10: breakdown of the per-Vec DSL cost (fma, one 8-lane chunk at a time).
+  //   dsl8        (in fma levels) alloc + 5 FFI calls + free, as the public API does
+  //   noalloc5    the same 5 FFI calls (3 loads, fma, store) on pre-allocated temporaries
+  //   ffi1        1 FFI call per chunk (simdsn_vec8f_fma on the arrays directly)
+  //   alloc_only  4 aligned allocations + 4 frees per chunk, no arithmetic
+  // ------------------------------------------------------------------
+
+  private def breakdownLevels(a: Ptr[Float], b: Ptr[Float], c: Ptr[Float], out: Ptr[Float], n: Int): Seq[Level] = {
+    val ta = alloc(8); val tb = alloc(8); val tc = alloc(8); val td = alloc(8)
+    Seq(
+      Level("noalloc5", 8, (it: Int) => times(it) {
+        var i = 0
+        while (i < n) {
+          simd.gen.functions.simdsn_vec8f_load(a + i, ta)
+          simd.gen.functions.simdsn_vec8f_load(b + i, tb)
+          simd.gen.functions.simdsn_vec8f_load(c + i, tc)
+          simd.gen.functions.simdsn_vec8f_fma(ta, tb, tc, td)
+          simd.gen.functions.simdsn_vec8f_store(td, out + i)
+          i += 8
+        }
+      }),
+      Level("ffi1", 8, (it: Int) => times(it) {
+        var i = 0
+        while (i < n) {
+          simd.gen.functions.simdsn_vec8f_fma(a + i, b + i, c + i, out + i)
+          i += 8
+        }
+      })
+    )
+  }
+
+  private def allocOnlyLevel(n: Int): Level =
+    Level("alloc_only", 8, (it: Int) => times(it) {
+      var i = 0
+      while (i < n) {
+        val p0 = alloc(8); val p1 = alloc(8); val p2 = alloc(8); val p3 = alloc(8)
+        Sink(0) = p0(0) + p1(0) + p2(0) + p3(0) // keep the allocations observable
+        free(p0); free(p1); free(p2); free(p3)
+        i += 8
+      }
+    })
+
+  // ------------------------------------------------------------------
   // Verification (before timing)
   // ------------------------------------------------------------------
 
@@ -334,6 +377,13 @@ object Main {
 
       RefKernels.simdbench_ref_fma(a, b, c, refOut, n)
       runElementwise("fma", n, out, refOut, fmaLevels(a, b, c, out, n))
+
+      runElementwise("dslbreak_fma", n, out, refOut, breakdownLevels(a, b, c, out, n))
+      if (n >= 8) {
+        val lv = allocOnlyLevel(n)
+        val (ns, it) = measure(lv.run)
+        emit("dslbreak_fma", n, lv.name, ns, it)
+      }
 
       runDot(n, a, b, dotLevels(a, b, n))
 
