@@ -7,7 +7,7 @@ lazy val root = (project in file("."))
   .enablePlugins(ScalaNativePlugin, BindgenPlugin)
   .settings(
     name := "simd_sn",
-    version := "0.1.0-SNAPSHOT",
+    version := "0.1.0",
     // T3: sn-bindgen manual mode – generated sources are checked in.
     bindgenMode := BindgenMode.Manual(
       (Compile / sourceDirectory).value / "scala" / "simd" / "gen",

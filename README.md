@@ -147,6 +147,7 @@ docs/                              ADR・duet検証・各種手順・調査資�
 - [docs/testing-strategy.md](docs/testing-strategy.md) — テスト戦略
 - [docs/benchmark-plan.md](docs/benchmark-plan.md) — ベンチマーク計画
 - [bench/README.md](bench/README.md) — ベンチの実行方法 (`bench/run.sh`)、[docs/measurements/](docs/measurements/) — 実測記録
+- [CHANGELOG.md](CHANGELOG.md) — 変更履歴 (Keep a Changelog 形式)
 - [docs/release-process.md](docs/release-process.md) — リリース手順
 
 ## 開発に参加する

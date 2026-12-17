@@ -4,5 +4,5 @@ package simd
   * v0.1 は 2a (DSL表層 + @extern C wrapper + sn-bindgen) のみ。2b (NIR拡張) は後続。
   */
 object SimdSn {
-  val version: String = "0.1.0-SNAPSHOT"
+  val version: String = "0.1.0"
 }

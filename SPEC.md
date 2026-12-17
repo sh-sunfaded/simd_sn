@@ -5,7 +5,7 @@ Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブ�
 
 - repo: https://github.com/sh-sunfaded/simd_sn
 - 作成日: 2026-12-17 / v0.2更新日: 2026-12-17 / v0.3更新日: 2026-12-17
-- ステータス: 設計確定済み (v0.3 で duet検証の未決14件をすべて決定)。実装は T2〜T8・T10 完了 (9a602aa/68a7c18/23fce41/ffb904c/37ead5f、T7: 394e192〜f76ad6a、T8: 643e36d〜1bc4dfb、T10: 9246e7f〜)、T9 が未着手
+- ステータス: 設計確定済み (v0.3 で duet検証の未決14件をすべて決定)。実装は T2〜T10 完了 (9a602aa/68a7c18/23fce41/ffb904c/37ead5f、T7: 394e192〜f76ad6a、T8: 643e36d〜1bc4dfb、T10: 9246e7f〜、T9: v0.1.0 のリリース準備)
 - 後続採用先: Fluorite (ai-terminal-mcp プロジェクト) への採用を予定
 
 v0.3の変更点: docs/duet/2026-12-17-spec-v0.2-duet.md の検証結果を反映した。
@@ -147,7 +147,7 @@ docs/                              ADR・duet検証・テスト戦略・ベン�
 | T6 | アライメント契約 + T5指摘の修正2件 (avx512 target attribute化・グローバルflagsからのAVX-512除去、Vecへfree追加) | 完了 (37ead5f) |
 | T7 | ベンチマーク3水準比較 (bench/)。水準: (1) スカラー参照 (-O3、自動ベクトル化あり) (2) per-Vec DSL呼び出し (2a構成) (3) バッチAPI。比較条件はADR-021どおり両側同じcompileOptions/LTO/ツールチェーン。devhost (Ryzen AI 7 350) で実測し、演算ごと×nごとの表を作成。結果は README の指針節へ反映し、AVX-512 (Vec16) は性能主張なし (256bitデータパス実測済み、docs/measurements/2026-12-17-devhost-pre-t2.md)。あわせてT6で残した「バイナリがAVX2のみで動くこと」の確認 (AVX-512命令を含まないことのobjdump確認を含む) もここで実施 | 完了 (394e192〜fca13dc)。結果は docs/measurements/2026-12-17-devhost-t7-bench.md、AVX2-only 確認は docs/measurements/2026-12-17-devhost-avx2-only.md。M2 合格基準は dot のみ達成、add / fma のバッチは自動ベクトル化に届かず (同文書の判定) |
 | T8 | ドキュメント整備: README が T7 実測表 (docs/measurements/2026-12-17-devhost-t7-bench.md) と一致しているか検証し、SPEC §4 の API 表と実装 (Vec.scala/VecOps.scala/Batch.scala) の対応を取る。使い方サンプル (alloc→演算→store→free の一連、Batch.dot の使い方) を README に追加。AVX2非対応CPUはSIGILLの旨、ライセンス (LGPL-3.0-only)、貢献方法 (CONTRIBUTING) の記載漏れを点検。docs/ 内の記録 (ADR・実測・duet) との齟齬がないか確認 | 完了 (643e36d〜1bc4dfb)。API 表と使い方サンプルを実装に合わせた (サンプルは devhost で実行確認)。実装との既知の差 (バッチ入口の整列検査、Batch.fma の二重丸め など) は §4 に記録し、コードは未変更 |
-| T9 | リリース準備 (CHANGELOG, タグ, Release) | 未着手 |
+| T9 | リリース準備 (CHANGELOG, タグ, Release) | 完了 (v0.1.0)。CHANGELOG.md を新規作成。bench 実測は bench/results/2026-12-18-devhost-v0.1.0。バージョン表記を 0.1.0-SNAPSHOT → 0.1.0 に更新 (build.sbt、SimdSn.version)。リリース手順は docs/release-process.md |
 | T10 | 性能最適化 (測定駆動): (1) Batch カーネルの C 直書き化 — avx2.c に配列全体を1回で処理するバッチ関数 (batch dot/add/fma 等) を追加し Batch.scala から呼び、FFI 呼び出し回数を削減。(2) per-Vec DSL のオーバーヘッド削減 — LTO thin が @extern を実際にインライン化しているか devhost で確認し、alloc と FFI 呼び出しのどちらが支配的か計測して対策 («演算ごとの DSL は性能目的に使わない» 指針の徹底＋一時バッファ削減の余地検討)。目標: 大きい n のスループット向上と小さい n (8〜64) のレイテンシ改善の両方。最適化前後で既存 bench/ と examples/consumer-bench を同条件 (ADR-021) に回して比較し、結果を docs/measurements/ に記録、README 指針を更新 | 完了 (9246e7f〜)。(1) `simdsn_batch8_dot/add/fma` (avx2.c) で配列全体を1回の呼び出しに。n≥64 で T10 前の 1.5〜3.7 倍、add/fma は C の自動ベクトル化と同速、dot は C の逐次和の 2.5〜5.8 倍。dot はビット互換 (ADR-013 変更なし)、fma の端数は単丸めに (§4 の差を解消)。n=8 は改善なし (1回の呼び出しが下限)。(2) 計測の結果、`@extern` は LTO thin でインライン化されておらず (呼び出し側 IR に target-features がないため、最小再現で確認)、DSL は alloc/free が約9割。alloc 再利用の試作は約1.9倍で結論を変えないため不採用。README 指針を更新。記録: docs/measurements/2026-12-18-devhost-t10-opt.md 
 
 ## 11. リスク
