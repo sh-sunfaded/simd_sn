@@ -5,7 +5,7 @@ Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブ�
 
 - repo: https://github.com/sh-sunfaded/simd_sn
 - 作成日: 2026-12-17 / v0.2更新日: 2026-12-17 / v0.3更新日: 2026-12-17
-- ステータス: 設計確定済み (v0.3 で duet検証の未決14件をすべて決定)。実装は未着手 (T2以降)
+- ステータス: 設計確定済み (v0.3 で duet検証の未決14件をすべて決定)。実装は T2〜T4 完了 (9a602aa/68a7c18/23fce41)、T5以降が未着手
 - 後続採用先: Fluorite (ai-terminal-mcp プロジェクト) への採用を予定
 
 v0.3の変更点: docs/duet/2026-12-17-spec-v0.2-duet.md の検証結果を反映した。
@@ -38,7 +38,7 @@ C/C++ ラッパーを `@extern` で呼ぶか、LLVM の自動ベクトル化に�
 |---|---|---|
 | DSL 表層 | src/main/scala/simd/ | opaque type + extension + inline。ゼロコスト抽象 |
 | バインディング | src/main/scala/simd/gen/ (sn-bindgen生成) | Cヘッダとの橋。手編集禁止 |
-| C wrapper | src/main/resources/c/simd/ | intrinsics実装 + アライメント確保 |
+| C wrapper | src/main/resources/scala-native/simd/ (T3で移動。Scala Native の自動コンパイル対象) | intrinsics実装 + アライメント確保 |
 | テスト | src/test/scala/simd/ + C側テスト | docs/testing-strategy.md |
 | ベンチ | bench/ | docs/benchmark-plan.md |
 
@@ -127,10 +127,10 @@ docs/                              ADR・duet検証・テスト戦略・ベン�
 | ID | 内容 | 状態 |
 |---|---|---|
 | T1 | sbtスキャフォールド + build.sbt修正 (compileOptions/LTO/NDEBUG) | 完了 (v0.3で修正済み) |
-| T2 | C wrapperコア (avx2.c + common.c allocator + C側テスト)。着手前に sn-bindgen Limitations を読む (duet未決14)。冒頭で devhost 実測 (duet未決12) | 未着手 |
-| T3 | sn-bindgen統合 + 生成コードの検証テスト (構造体レイアウト・シグネチャ一致含む) | 未着手 |
-| T4 | Scala DSL Vec8 (opaque type + extension + inline → @extern、ポインタABI) | 未着手 |
-| T5 | Vec4/Vec16 + load/loadAligned/store系 + バッチAPI | 未着手 |
+| T2 | C wrapperコア (avx2.c + common.c allocator + C側テスト)。着手前に sn-bindgen Limitations を読む (duet未決14)。冒頭で devhost 実測 (duet未決12) | 完了 (9a602aa。実測は docs/measurements/2026-12-17-devhost-pre-t2.md) |
+| T3 | sn-bindgen統合 (Manualモード、生成コードをチェックイン) + munit検証テスト | 完了 (68a7c18) |
+| T4 | Scala DSL Vec8 (opaque type + extension + inline → @extern、ポインタABI) | 完了 (23fce41)。レビュー指摘: alloc はCヒープなのに free 無し → T5で修正 |
+| T5 | Vec4/Vec16 + load/loadAligned/store系 + バッチAPI + **T4指摘の修正**: (a) Vec8f に `free` extension を追加 (alloc は Cヒープ `simdsn_alloc_aligned` なので解放経路が必須。`alloc` の doc「current Zone」表記も実態に合わせて修正)。(b) Vec16 は AVX-512 opt-in・性能主張なし (ADR-002。devhost実測で256bitデータパス確認済み) | 未着手 |
 | T6 | アライメント契約の実装と検証 (32B/64B、アロケータの切り上げ) | 未着手 |
 | T7 | ベンチマーク3水準比較 (bench/、比較条件はADR-021) | 未着手 |
 | T8 | ドキュメント整備 (README指針をdevhost実測表で確定) | 未着手 |
