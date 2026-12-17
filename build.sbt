@@ -61,9 +61,8 @@ lazy val root = (project in file("."))
     nativeConfig ~= { _
       .withMode(scalanative.build.Mode.releaseFull)
       .withLTO(scalanative.build.LTO.thin)
-      // -mavx512f -mavx512vl for Vec16f (SPEC §4 / T5).
-      // SSE intrinsics compile fine under -mavx2 so no extra flag needed for Vec4f.
-      .withCompileOptions(Seq("-mavx2", "-mfma", "-mavx512f", "-mavx512vl", "-ffp-contract=off", "-DNDEBUG"))
-      .withLinkingOptions(Seq("-mavx2", "-mfma", "-mavx512f", "-mavx512vl"))
+      // SPEC §6: AVX2+FMA is the baseline; AVX-512 is opt-in via target attributes
+      .withCompileOptions(Seq("-mavx2", "-mfma", "-ffp-contract=off", "-DNDEBUG"))
+      .withLinkingOptions(Seq("-mavx2", "-mfma"))
     }
   )
