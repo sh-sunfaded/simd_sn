@@ -9,3 +9,9 @@ project/.bsp/
 *.class
 *.log
 .DS_Store
+# workspace-local
+.cache/
+.sbt_workspace/
+.run/
+# measurement binaries
+docs/measurements/measure_*
