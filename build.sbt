@@ -3,11 +3,34 @@ import bindgen.interface.Binding
 
 ThisBuild / scalaVersion := "3.3.6"
 
+// T11 (ADR-022): Maven Central (Sonatype Central Portal) publish settings.
+// Credentials are never stored in the repository: sbt-sonatype reads
+// SONATYPE_USERNAME / SONATYPE_PASSWORD, sbt-pgp reads PGP_PASSPHRASE.
+ThisBuild / organization := "io.github.sh-sunfaded"
+ThisBuild / versionScheme := Some("early-semver")
+ThisBuild / description := "SIMD (AVX2+FMA) for Scala Native through a Scala DSL over C intrinsics"
+ThisBuild / homepage := Some(url("https://github.com/sh-sunfaded/simd_sn"))
+ThisBuild / licenses := Seq("LGPL-3.0-only" -> url("https://www.gnu.org/licenses/lgpl-3.0.html"))
+ThisBuild / scmInfo := Some(
+  ScmInfo(
+    url("https://github.com/sh-sunfaded/simd_sn"),
+    "scm:git:https://github.com/sh-sunfaded/simd_sn.git",
+    "scm:git:git@github.com:sh-sunfaded/simd_sn.git"
+  )
+)
+ThisBuild / developers := List(
+  Developer("sh-sunfaded", "sh-sunfaded", "", url("https://github.com/sh-sunfaded"))
+)
+ThisBuild / sonatypeCredentialHost := xerial.sbt.Sonatype.sonatypeCentralHost
+
 lazy val root = (project in file("."))
   .enablePlugins(ScalaNativePlugin, BindgenPlugin)
   .settings(
     name := "simd_sn",
     version := "0.1.0",
+    publishMavenStyle := true,
+    publishTo := sonatypePublishToBundle.value,
+    pomIncludeRepository := { _ => false },
     // T3: sn-bindgen manual mode – generated sources are checked in.
     bindgenMode := BindgenMode.Manual(
       (Compile / sourceDirectory).value / "scala" / "simd" / "gen",
@@ -75,5 +98,6 @@ lazy val bench = (project in file("bench"))
   .dependsOn(root)
   .settings(
     name := "simd_sn-bench",
+    publish / skip := true,
     nativeConfig := (root / nativeConfig).value
   )

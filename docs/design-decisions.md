@@ -43,6 +43,7 @@ ADR-002/003/006 の根拠文を修正し、ADR-012〜021 を追加した。
 
 ## ADR-009: ARM NEON はスコープ外
 ## ADR-010: 公開は当面 GitHub。Maven publish は v0.2以降
+- 更新: Maven publish の時期の決定は ADR-022 で置き換えた
 ## ADR-011: 後続の採用先は Fluorite (ai-terminal-mcp)
 
 ## ADR-012 (v0.3): FFI の ABI はポインタ渡し
@@ -98,3 +99,9 @@ ADR-002/003/006 の根拠文を修正し、ADR-012〜021 を追加した。
 - 決定: 自動ベクトル化側と DSL 側で同じ compileOptions (-mavx2 -mfma 込み)・同じ LTO モード・同じツールチェーン version を使う
 - 根拠: duet判断5、arXiv:2611.16376・2611.03917 (フラグ次第で結果が大きく変わる)
 - 影響: docs/benchmark-plan.md に反映済み
+
+## ADR-022 (v0.3): Maven publish を v0.1.0 から前倒し
+- 決定: v0.1.0 を Maven Central (Sonatype Central Portal) に公開する。座標は `io.github.sh-sunfaded:simd_sn_native0.5_3:0.1.0` (利用側は `"io.github.sh-sunfaded" %%% "simd_sn" % "0.1.0"`)
+- 根拠: 2026-12-23 ユーザー採決。ADR-010 の時期決定を更新する
+- 実装: sbt-pgp 2.4.0 + sbt-sonatype 3.12.2 (sbt 1.10.7 には Central Portal への組み込み publish がない)。認証情報と署名鍵のパスフレーズは環境変数で渡し、リポジトリに置かない
+- 影響: jar には C ソースが入り、利用側の nativeConfig でコンパイルされる。利用側は compileOptions に `-mavx2 -mfma` の指定が必要 (ないとコンパイルエラー)。ビット一致の性質を保つには `-ffp-contract=off` も必要 (ADR-015)

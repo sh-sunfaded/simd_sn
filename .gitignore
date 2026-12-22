@@ -18,3 +18,9 @@ project/.bsp/
 # measurement binaries
 docs/measurements/measure_*
 bench/results/*/objs/
+# publishing credentials / keys (never commit)
+sonatype.sbt
+sonatype_credentials
+*.asc
+*.gpg
+*.pgp
