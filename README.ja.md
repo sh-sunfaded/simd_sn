@@ -28,7 +28,19 @@ Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブ�
 
 ## 使い方
 
-当面は source dependency (GitHub からの取得)。Maven publish は v0.2以降。
+Maven Central で公開済み (2026-12-23、T11):
+
+```scala
+libraryDependencies += "io.github.sh-sunfaded" %%% "simd_sn_native0.5_3" % "0.1.0"
+```
+
+利用側の nativeConfig にも SIMD フラグを足す必要がある (ビット一致を保つには `-ffp-contract=off` も):
+
+```scala
+nativeConfig ~= { _.withCompileOptions(Seq("-mavx2", "-mfma", "-ffp-contract=off")) }
+```
+
+成果物: https://repo1.maven.org/maven2/io/github/sh-sunfaded/simd_sn_native0.5_3/0.1.0/
 
 Vec8f の一連 (alloc → 演算 → store → free) と Batch の例。どちらも devhost (2026-12-17) で `sbt "Compile / run"` により実行して確認。
 

@@ -24,3 +24,6 @@ sonatype_credentials
 *.asc
 *.gpg
 *.pgp
+
+# stray local test binary (accidentally committed once)
+/test_avx2_asan

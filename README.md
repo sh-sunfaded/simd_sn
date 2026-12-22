@@ -28,7 +28,19 @@ Aims for "AVX2 SIMD while writing only Scala".
 
 ## Usage
 
-For now, a source dependency (fetched from GitHub). Maven publish from v0.2 onward.
+Available on Maven Central (published 2026-12-23, T11):
+
+```scala
+libraryDependencies += "io.github.sh-sunfaded" %%% "simd_sn_native0.5_3" % "0.1.0"
+```
+
+The consuming project must also pass the SIMD flags to its own native build (add `-ffp-contract=off` too, to keep results bit-identical):
+
+```scala
+nativeConfig ~= { _.withCompileOptions(Seq("-mavx2", "-mfma", "-ffp-contract=off")) }
+```
+
+Artifacts: https://repo1.maven.org/maven2/io/github/sh-sunfaded/simd_sn_native0.5_3/0.1.0/
 
 Examples of the Vec8f series (alloc → operation → store → free) and Batch. Both were executed and confirmed on devhost (2026-12-17) with `sbt "Compile / run"`.
 

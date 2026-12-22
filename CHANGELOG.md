@@ -13,7 +13,7 @@ v0.1.0 = 2a (DSL + C wrapper + sn-bindgen) が動く最初の版。
 - x86 のみ (ARM NEON は対象外)。OS は Linux / macOS (Windows は当面対象外)。
 - ビルド: JDK 17+、sbt 1.10+、Scala 3.3.6、clang。
 - ライセンス: **LGPL-3.0-only**。
-- 配布: GitHub のみ (source dependency としてソースを取り込む)。Maven publish は v0.2 以降。
+- 配布: Maven Central (2026-12-23 に v0.1.0 を公開、T11) と GitHub Release (ソース配布)。
 
 ### Added
 
@@ -27,6 +27,7 @@ v0.1.0 = 2a (DSL + C wrapper + sn-bindgen) が動く最初の版。
   - `dot16` は 16 レーンごとに C を呼ぶ。バッチの `sub` / `mul` は未提供。
 - sn-bindgen による生成バインディング (`src/main/scala/simd/gen/`) と、その検査テスト。単体テスト 45 件 (`sbt test`)。C 側のテストは ASan / UBSan 下でも実行した。
 - ベンチマーク (`bench/`、利用側アプリ `examples/consumer-bench/`)。devhost での実測記録は `docs/measurements/`。
+- Maven Central (Sonatype Central Portal) への公開。`io.github.sh-sunfaded %%% simd_sn_native0.5_3 % 0.1.0`。デプロイメント ID 61acca89-2a89-414d-9eed-1c4038749f86 (PUBLISHED)。
 
 ### Changed
 
