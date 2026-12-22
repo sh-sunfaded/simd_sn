@@ -1,34 +1,36 @@
 # simd_sn
 
-Scala Native で `@extern` 経由の SIMD 利用を極力楽にするライブラリ。
-「Scala だけ書いているのに AVX2 の SIMD が出る」を目指す。
+English | [日本語](README.ja.md)
 
-- 設計書: [SPEC.md](SPEC.md) (v0.3: duet検証済み)
-- 設計決定の根拠 (ADR): [docs/design-decisions.md](docs/design-decisions.md)
-- duet検証記録: [docs/duet/2026-12-17-spec-v0.2-duet.md](docs/duet/2026-12-17-spec-v0.2-duet.md)
-- 文献調査まとめ: [docs/literature-survey-2026-12-17.md](docs/literature-survey-2026-12-17.md)
-- C++ SIMDライブラリ構造分析: [docs/cpp-simd-libraries-analysis-2026-12-17.md](docs/cpp-simd-libraries-analysis-2026-12-17.md)
+A library to make SIMD usage via `@extern` as easy as possible in Scala Native.
+Aims for "AVX2 SIMD while writing only Scala".
 
-## 特徴
+- Design doc: [SPEC.md](SPEC.md) (v0.3: verified with duet)
+- Design decision rationale (ADR): [docs/design-decisions.md](docs/design-decisions.md)
+- duet verification record: [docs/duet/2026-12-17-spec-v0.2-duet.md](docs/duet/2026-12-17-spec-v0.2-duet.md)
+- Literature survey summary: [docs/literature-survey-2026-12-17.md](docs/literature-survey-2026-12-17.md)
+- C++ SIMD library structure analysis: [docs/cpp-simd-libraries-analysis-2026-12-17.md](docs/cpp-simd-libraries-analysis-2026-12-17.md)
 
-- 純Scala風DSL (opaque type + extension + inline) がコンパイル時に `@extern` の C wrapper 呼び出しへ展開される (ポインタABI)
-- C 側は AVX2 intrinsics。FFI境界はポインタ渡し、release では ThinLTO で C 側までインライン化
-- バインディングは sn-bindgen で自動生成し、生成コードはテストで検証する
-- 性能が出るのはバッチAPI (配列全体を C の 1 回の呼び出しで処理。特に縮約 (dot))。要素ごとの演算も Batch は C の自動ベクトル化と同じ速度で、Scala のループ (ベクトル化されない) より速い。演算ごとの DSL は手軽さ担当で、性能目的には使わない (下の指針節)
-- v0.1〜v0.3 は AVX2 + FMA 固定。AVX-512 (Vec16) はオプトイン・性能主張なし。2b (NIR拡張) へ段階移行し Fluorite へ採用予定
+## Features
 
-## 要件
+- Pure Scala-style DSL (opaque type + extension + inline) compiles into `@extern` C wrapper calls at compile time (pointer ABI)
+- C side is AVX2 intrinsics. The FFI boundary passes pointers; in release, ThinLTO inlines into the C side too
+- Bindings are auto-generated with sn-bindgen; generated code is verified by tests
+- Performance comes from the batch API (processes a whole array in a single C call, especially reductions like dot). Per-element operations also run at the same speed as C auto-vectorization, and faster than Scala loops (not vectorized). The per-operation DSL is for ease of use; do not use it for performance (see the guidance section below)
+- v0.1–v0.3 are fixed AVX2 + FMA. AVX-512 (Vec16) is opt-in with no performance claims. Planned staged migration to 2b (NIR extension) and adoption in Fluorite
 
-- CPU: AVX2 + FMA 必須。AVX2非対応CPUでは不正命令で落ちる (SIGILL)。起動時チェックは v0.2以降
-- Vec16 を使う場合のみ AVX-512 必須。当面 x86 専用 (NEON はスコープ外)
+## Requirements
+
+- CPU: AVX2 + FMA required. On CPUs without AVX2 it crashes with an illegal instruction (SIGILL). Startup check from v0.2 onward
+- AVX-512 required only when using Vec16. x86-only for now (NEON out of scope)
 - JDK 17+, sbt 1.10+, Scala 3.3.6, clang
-- OS: Linux / macOS (当面 Windows 対象外)
+- OS: Linux / macOS (Windows out of scope for now)
 
-## 使い方
+## Usage
 
-当面は source dependency (GitHub からの取得)。Maven publish は v0.2以降。
+For now, a source dependency (fetched from GitHub). Maven publish from v0.2 onward.
 
-Vec8f の一連 (alloc → 演算 → store → free) と Batch の例。どちらも devhost (2026-12-17) で `sbt "Compile / run"` により実行して確認。
+Examples of the Vec8f series (alloc → operation → store → free) and Batch. Both were executed and confirmed on devhost (2026-12-17) with `sbt "Compile / run"`.
 
 ```scala
 import scala.scalanative.unsafe.*
@@ -38,22 +40,22 @@ import simd.VecOps.*
 
 object ReadmeSample {
 
-  /* Vec8f: alloc (Zone が必要) → 演算 → store → free */
+  /* Vec8f: alloc (needs Zone) → operation → store → free */
   def vecDemo(): Unit = Zone {
     val x = Vec8f(1f, 2f, 3f, 4f, 5f, 6f, 7f, 8f)
     val y = Vec8f.fill(2f)
-    val s = x + y           // 新しい Vec を確保する
-    val z = s.fma(x, y)     // s * x + y (単丸め)
-    val d = z.dot(x)        // 固定の縮約木による総和 (Float)
+    val s = x + y           // allocates a new Vec
+    val z = s.fma(x, y)     // s * x + y (single rounding)
+    val d = z.dot(x)        // sum by fixed reduction tree (Float)
     val out = alloc[Float](8)
-    z.store(out)            // 非整列でも書ける
+    z.store(out)            // can write even when unaligned
     println(s"lanes: ${(0 until 8).map(i => out(i)).mkString(", ")}")
     println(s"dot: $d")
     s.free; z.free; x.free; y.free
   }
 
-  /* Batch: 入力は 32 バイト整列が必要 (違反は SIGSEGV)。
-     公開の整列バッファ確保 API はないため、gen の関数を直接使う。 */
+  /* Batch: inputs must be 32-byte aligned (violation is SIGSEGV).
+     There is no public aligned buffer allocation API, so use the gen functions directly. */
   def alignedFloats(n: Int): Ptr[Float] = {
     val bytes = (n * 4).toUSize.asInstanceOf[simd.gen.common.aliases.size_t]
     val align = 32.toUSize.asInstanceOf[simd.gen.common.aliases.size_t]
@@ -64,7 +66,7 @@ object ReadmeSample {
     simd.gen.common.functions.simdsn_free_aligned(p.asInstanceOf[Ptr[Byte]])
 
   def batchDemo(): Unit = {
-    val n = 21              // 8 の倍数でなくてよい (端数はバッチ内で処理)
+    val n = 21              // need not be a multiple of 8 (remainder handled in batch)
     val a = alignedFloats(n)
     val b = alignedFloats(n)
     val c = alignedFloats(n)
@@ -85,7 +87,7 @@ object ReadmeSample {
 }
 ```
 
-出力:
+Output:
 
 ```
 lanes: 5.0, 10.0, 17.0, 26.0, 37.0, 50.0, 65.0, 82.0
@@ -95,65 +97,65 @@ add[20]: 21.0
 fma[20]: 20.5
 ```
 
-注意:
+Notes:
 
-- `Vec8f.alloc` は C ヒープに確保する。`Zone` は解放を管理しないので、使い終えた Vec (中間結果の `x + y` も含む) は必ず `free` する。
-- Batch の入力と出力は 32 バイト整列が必要 (`Batch.dot16` は 64 バイト)。非整列を渡すと整列ロード命令で SIGSEGV になる (NDEBUG でも同じ)。
-- 既知の差 (SPEC §4): `Batch.dot` の縮約順は 8 要素ごとの `Vec8f.dot` の逐次和 + 端数のスカラ加算で、ADR-013 の固定木 (n 全体) とは別。同じ n でも `Vec8f` を並べた結果と一致するとは限らない。`Batch.fma` は端数も単丸め (`fmaf`) で、`Vec8f.fma` と全要素ビット一致する (T10 で解消。以前は端数だけ 1 ulp 違うことがあった)。
+- `Vec8f.alloc` allocates on the C heap. `Zone` does not manage release, so always `free` Vectors when done (including intermediate results like `x + y`).
+- Batch inputs and outputs must be 32-byte aligned (`Batch.dot16` 64 bytes). Passing unaligned memory causes SIGSEGV on aligned load instructions (same even with NDEBUG).
+- Known differences (SPEC §4): `Batch.dot`'s reduction order is the sequential sum of `Vec8f.dot` every 8 elements plus scalar addition of the remainder, which differs from ADR-013's fixed tree (n whole). Results may not match even for the same n when `Vec8f`s are lined up. `Batch.fma` rounds the remainder with single rounding (`fmaf`) and is bit-identical in all elements to `Vec8f.fma` (resolved in T10; previously the remainder differed by 1 ulp).
 
-## 明示SIMDと自動ベクトル化の棲み分け (devhost 実測, T7 → T10 で更新)
+## Explicit SIMD vs auto-vectorization division of labor (devhost measurements, updated T7 → T10)
 
-devhost (AMD Ryzen AI 7 350) での実測。値は T10 後の Batch (配列全体を C の 1 回の呼び出しで処理) の ns/要素 の中央値。L1 は clang が自動ベクトル化した C のスカラー参照ループ。
-T10 の前後表と測定条件: [docs/measurements/2026-12-18-devhost-t10-opt.md](docs/measurements/2026-12-18-devhost-t10-opt.md)。T7 時点 (Batch が 8 レーンごとに C を呼ぶ実装) の記録: [docs/measurements/2026-12-17-devhost-t7-bench.md](docs/measurements/2026-12-17-devhost-t7-bench.md)
+Measured on devhost (AMD Ryzen AI 7 350). Values are medians of ns/element after T10 Batch (processes the whole array in a single C call). L1 is clang's auto-vectorized C scalar reference loop.
+Before/after T10 table and measurement conditions: [docs/measurements/2026-12-18-devhost-t10-opt.md](docs/measurements/2026-12-18-devhost-t10-opt.md). Record at the T7 point (Batch called C every 8 lanes): [docs/measurements/2026-12-17-devhost-t7-bench.md](docs/measurements/2026-12-17-devhost-t7-bench.md)
 
-| 演算 | 指針 | 実測 (n=64 以上、特記以外) |
+| Operation | Guidance | Measured (n=64 or more, except where noted) |
 |---|---|---|
-| 要素ごとの add / fma | Scala から使うなら `Batch.add` / `Batch.fma` を使う。C で書けるなら C の自動ベクトル化ループでも同じ速度 | Batch は L1 (C の自動ベクトル化) と同じ (0.99〜1.08 倍)。Scala の `a*b+c` ループ (ベクトル化されない) に対し fma は n=64〜1M で 3.8〜11.5 倍 (n=1024 で 11.5 倍) |
-| dot (縮約) | `Batch.dot` を使う | L1 (C の逐次和) の 2.5〜5.8 倍 (n=64 で 2.46 倍、n=1024〜1M で 5.4〜5.8 倍)。Scala の逐次和ループに対し 2.5〜5.5 倍 |
-| 1 チャンク (n=8) | バッチを使う | バッチは L1 より 1.2〜1.4 倍速い (add 1.23 / fma 1.41 / dot 1.33)。Scala のループに対し fma 2.9 倍、dot 1.1 倍。n=8 は 1 回の呼び出し (約 1.5 ns) が下限で、T10 でも変わらない |
-| 演算ごとの DSL (`Vec8f` の `+` 等) | 性能目的には使わない | add は n=1024 で L1 の約 1/100、dot は約 1/5。Scala の `a*b+c` ループにも約 1/10 (fma) |
+| Per-element add / fma | If using from Scala, use `Batch.add` / `Batch.fma`. If writable in C, C auto-vectorized loops are the same speed | Batch is the same as L1 (C auto-vectorization) (0.99–1.08×). vs Scala `a*b+c` loop (not vectorized), fma is 3.8–11.5× for n=64–1M (11.5× at n=1024) |
+| dot (reduction) | Use `Batch.dot` | 2.5–5.8× of L1 (C sequential sum) (2.46× at n=64, 5.4–5.8× at n=1024–1M). 2.5–5.5× vs Scala sequential sum loop |
+| 1 chunk (n=8) | Use the batch | Batch is 1.2–1.4× faster than L1 (add 1.23 / fma 1.41 / dot 1.33). vs Scala loop fma 2.9×, dot 1.1×. n=8 is lower-bounded by one call (~1.5 ns), unchanged even after T10 |
+| Per-operation DSL (`Vec8f` `+` etc.) | Do not use for performance | add is about 1/100 of L1 at n=1024, dot about 1/5. Also about 1/10 (fma) of Scala `a*b+c` loop |
 
-- 素朴な C ループは clang が add / fma をベクトル化する (ベンチの L1)。Scala で書いたループ (`Ptr[Float]` / `Array[Float]`) は自動ベクトル化されない (objdump で確認)。利用側アプリの実測: [docs/measurements/2026-12-18-devhost-consumer-bench.md](docs/measurements/2026-12-18-devhost-consumer-bench.md) (T10 前の数値。T10 後は上の T10 記録)。
-- DSL の遅さの内訳 (T10 の実測): 1 チャンク (8 レーン) の fma で約 42 ns。FFI 呼び出し 5 回は約 5 ns で、残り約 9 割が Vec の確保・解放。`@extern` 呼び出しは LTO thin でもインライン化されない (呼び出し側の IR に target-features がないため、と最小再現で確認)。Vec の確保を再利用する試作でも約 1.9 倍で、Scala の素のループに届かなかったので採用していない。
-- Vec16 (AVX-512) は性能主張なし (ADR-002)。devhost の数値は記録に残すが、一般化しない。
-- 旧記述の「要素ごとの演算は差がほぼない」「dot はスカラの 17 倍」は devhost では再現しなかった (dot は C の逐次和比で 5〜6 倍、Scala の逐次和比で 5 倍強)。17 倍は duet (Xeon) の値。
+- Naive C loops are vectorized by clang for add / fma (bench L1). Loops written in Scala (`Ptr[Float]` / `Array[Float]`) are not auto-vectorized (confirmed with objdump). Measured by consuming-side apps: [docs/measurements/2026-12-18-devhost-consumer-bench.md](docs/measurements/2026-12-18-devhost-consumer-bench.md) (numbers before T10; after T10 see the T10 record above).
+- Breakdown of DSL slowness (T10 measurements): about 42 ns for fma of 1 chunk (8 lanes). 5 FFI calls are about 5 ns, and the remaining ~90% is Vec allocation and release. `@extern` calls are not inlined even with thin LTO (confirmed with a minimal reproduction because the caller's IR has no target-features). A prototype reusing Vec allocations reached only about 1.9× and did not reach plain Scala loops, so it was not adopted.
+- Vec16 (AVX-512) has no performance claims (ADR-002). devhost numbers are kept in records but not generalized.
+- Old descriptions "per-element operations have almost no difference" and "dot is 17× scalar" did not reproduce on devhost (dot is 5–6× vs C sequential sum, slightly over 5× vs Scala sequential sum). 17× is the duet (Xeon) value.
 
-## 命令セット
+## Instruction sets
 
-- v0.1〜v0.3: AVX2 + FMA 固定 (compileOptions に -mavx2 -mfma)
-- Vec16 (AVX-512) はオプトイン・性能主張なし。なお AVX-512 のクロック低下は Intel 限定の知見で、Zen 5 には固定の低下がない (ADR-002/003)
-- バイナリ中の AVX-512 命令は `simdsn_vec16f_*` (avx512.c) の中だけ (静的確認、AVX2 のみの CPU での実行は未確認): [docs/measurements/2026-12-17-devhost-avx2-only.md](docs/measurements/2026-12-17-devhost-avx2-only.md)
-- runtime dispatch (cpuid切替) は v0.2以降。ARM NEON はスコープ外
+- v0.1–v0.3: fixed AVX2 + FMA (compileOptions with -mavx2 -mfma)
+- Vec16 (AVX-512) is opt-in with no performance claims. Note: AVX-512 clock reduction is Intel-only knowledge; Zen 5 has no fixed reduction (ADR-002/003)
+- AVX-512 instructions in binaries are only inside `simdsn_vec16f_*` (avx512.c) (static confirmation; execution on AVX2-only CPUs unconfirmed): [docs/measurements/2026-12-17-devhost-avx2-only.md](docs/measurements/2026-12-17-devhost-avx2-only.md)
+- runtime dispatch (cpuid switching) from v0.2 onward. ARM NEON out of scope
 
-## プロジェクト構成
+## Project structure
 
 ```
-build.sbt / project/               sbt設定 (-mavx2 -mfma -ffp-contract=off -DNDEBUG、releaseFull、LTO thin)
+build.sbt / project/               sbt config (-mavx2 -mfma -ffp-contract=off -DNDEBUG, releaseFull、LTO thin)
 src/main/scala/simd/               DSL (Vec.scala, VecOps.scala, Batch.scala, package.scala)
-src/main/scala/simd/gen/           sn-bindgen 生成バインディング
-src/main/resources/scala-native/simd/  C wrapper (common / sse / avx2 / avx512 の .h/.c)
-src/test/scala/simd/               テスト (VecSpec, BatchSpec, BindingsSpec)
-src/test/resources/c/simd/         C 側テストハーネス
-bench/                             ベンチマーク
-docs/                              ADR・duet検証・各種手順・調査資料
+src/main/scala/simd/gen/           sn-bindgen generated bindings
+src/main/resources/scala-native/simd/  C wrapper (.h/.c of common / sse / avx2 / avx512)
+src/test/scala/simd/               tests (VecSpec, BatchSpec, BindingsSpec)
+src/test/resources/c/simd/         C-side test harness
+bench/                             benchmarks
+docs/                              ADRs・duet verification・various procedures・survey materials
 .github/workflows/ci.yml           CI (sbt test)
 ```
 
-## ドキュメント
+## Documents
 
-- [SPEC.md](SPEC.md) — 設計書 (正本)
-- [docs/design-decisions.md](docs/design-decisions.md) — 設計決定ログ (ADR)
-- [docs/duet/2026-12-17-spec-v0.2-duet.md](docs/duet/2026-12-17-spec-v0.2-duet.md) — duet検証記録
-- [docs/testing-strategy.md](docs/testing-strategy.md) — テスト戦略
-- [docs/benchmark-plan.md](docs/benchmark-plan.md) — ベンチマーク計画
-- [bench/README.md](bench/README.md) — ベンチの実行方法 (`bench/run.sh`)、[docs/measurements/](docs/measurements/) — 実測記録
-- [CHANGELOG.md](CHANGELOG.md) — 変更履歴 (Keep a Changelog 形式)
-- [docs/release-process.md](docs/release-process.md) — リリース手順
+- [SPEC.md](SPEC.md) — design doc (canonical)
+- [docs/design-decisions.md](docs/design-decisions.md) — design decision log (ADR)
+- [docs/duet/2026-12-17-spec-v0.2-duet.md](docs/duet/2026-12-17-spec-v0.2-duet.md) — duet verification record
+- [docs/testing-strategy.md](docs/testing-strategy.md) — test strategy
+- [docs/benchmark-plan.md](docs/benchmark-plan.md) — benchmark plan
+- [bench/README.md](bench/README.md) — how to run benchmarks (`bench/run.sh`), [docs/measurements/](docs/measurements/) — measurement records
+- [CHANGELOG.md](CHANGELOG.md) — changelog (Keep a Changelog format)
+- [docs/release-process.md](docs/release-process.md) — release procedure
 
-## 開発に参加する
+## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) を参照。CI (GitHub Actions) で sbt test が自動で走る。
+See [CONTRIBUTING.md](CONTRIBUTING.md). CI (GitHub Actions) runs sbt test automatically.
 
-## ライセンス
+## License
 
-LGPL-3.0-only。詳細は [LICENSE](LICENSE) を参照。
+LGPL-3.0-only. See [LICENSE](LICENSE) for details.
